@@ -1,10 +1,10 @@
 // OpenCode Go's usage endpoint: GET https://opencode.ai/inference/go/v1/usage with the OpenCode Go key (the model
 // provider's sign-in, resolved by the server). It answers
 // one meter per limit (`rolling` for the 5-hour limit, `weekly`, `monthly`), each `{ status, percent, resetsAt }`.
-// Errors are turned into safe, person-facing messages here; nothing from the request (above all the key) is included.
+// Errors are turned into safe, person-facing messages here; provider detail is bounded, and the key is scrubbed.
 
 import type { UsageMeter } from "./contract.ts";
-import { UsageFetchError } from "./fetch-error.ts";
+import { cleanDetail, UsageFetchError } from "./fetch-error.ts";
 import { USAGE_USER_AGENT } from "./http.ts";
 
 export { UsageFetchError };
@@ -29,10 +29,10 @@ function errorDetail(body: unknown): string | undefined {
 	const nested = record.error;
 	if (typeof nested === "object" && nested !== null) {
 		const message = (nested as Record<string, unknown>).message;
-		if (typeof message === "string" && message.trim() !== "") return message.trim().slice(0, 300);
+		if (typeof message === "string") return message;
 	}
-	if (typeof nested === "string" && nested.trim() !== "") return nested.trim().slice(0, 300);
-	if (typeof record.message === "string" && record.message.trim() !== "") return record.message.trim().slice(0, 300);
+	if (typeof nested === "string") return nested;
+	if (typeof record.message === "string") return record.message;
 	return undefined;
 }
 
@@ -98,7 +98,7 @@ export async function fetchOpenCodeGoUsage(key: string, signal?: AbortSignal): P
 		} catch {
 			body = undefined;
 		}
-		const detail = errorDetail(body);
+		const detail = cleanDetail(errorDetail(body), key);
 		if (response.status === 401) {
 			throw new UsageFetchError("OpenCode rejected your OpenCode Go key. Check your sign-in in Settings.");
 		}

@@ -4,7 +4,7 @@
 // monthly MCP tool-call allowance; errors become safe, person-facing messages here, never including the key.
 
 import type { UsageMeter } from "./contract.ts";
-import { UsageFetchError } from "./fetch-error.ts";
+import { cleanDetail, UsageFetchError } from "./fetch-error.ts";
 import { USAGE_USER_AGENT } from "./http.ts";
 
 /** Z.AI's (international) usage endpoint. */
@@ -15,9 +15,6 @@ export const ZAI_CODING_CN_USAGE_URL = "https://open.bigmodel.cn/api/monitor/usa
 
 /** The request's deadline, from its start. */
 const TIMEOUT_MS = 15_000;
-
-/** The greatest length of a provider's error detail kept in a safe message. */
-const DETAIL_LIMIT = 300;
 
 /** The order the meters show in, matching OpenCode Go's panel: rolling, weekly, monthly, then extras. */
 const ORDER = ["rolling", "weekly", "monthly", "daily", "mcp"] as const;
@@ -110,14 +107,6 @@ function tokenSlot(row: Row): { readonly id: string; readonly label: string } | 
 		return { id: "daily", label: count === 1 ? "Daily limit" : `${count}-day limit` };
 	}
 	return undefined;
-}
-
-/** Cleans a provider's detail for a person: bounded, single-line, and with the key scrubbed if it appeared. */
-function cleanDetail(detail: string | undefined, key?: string): string | undefined {
-	if (detail === undefined) return undefined;
-	let cleaned = detail.replace(/\s+/g, " ").trim().slice(0, DETAIL_LIMIT);
-	if (key !== undefined && key.length >= 4) cleaned = cleaned.replaceAll(key, "[redacted]");
-	return cleaned === "" ? undefined : cleaned;
 }
 
 /** The detail text an API error body carries, if any. */

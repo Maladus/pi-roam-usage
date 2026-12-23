@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.1]
+
+### Changed
+
+- README.md now documents GitHub installation with a pinned release tag,
+  Node 26.15.1, the participation policy and the license; corrected the Z.AI
+  meter summary to 5-hour and weekly token limits plus monthly MCP tool-call
+  allowance.
+- AGENTS.md now maps the source files, mise validation gates, credential and
+  error-safety boundaries, and GitHub-only release process.
+- `npm run check` verifies release metadata (package, plugin, lockfile,
+  changelog, README install pins and the usage user agent); the package is
+  marked private so distribution stays on GitHub.
+- Provider error detail is capped, made single-line and scrubbed of the key
+  by a shared sanitizer before it reaches `UsageFetchError` or a snapshot.
+
 ## [0.3.0]
 
 ### Added

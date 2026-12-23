@@ -1,8 +1,20 @@
 # Usage
 
 Shows subscription usage limits for the model providers you're signed in to:
-OpenCode Go's 5-hour, weekly and monthly meters, and Z.AI's 5-hour, weekly and
-monthly MCP tool-call limits.
+OpenCode Go's 5-hour, weekly and monthly meters, plus Z.AI's 5-hour and weekly
+token limits and monthly MCP tool-call allowance.
+
+## Install
+
+Requires Pi Roam `^1.10.0` and `git` on the machine running Pi Roam.
+No npm package is published; install the pinned GitHub release (omit
+`@v0.3.1` to follow `main`):
+
+```sh
+pi-roam plugin install git:github.com/sagmans/pi-roam-usage@v0.3.1 --yes
+```
+
+The same source can be added on the Plugins page.
 
 ## What it adds
 
@@ -30,15 +42,15 @@ monthly MCP tool-call limits.
   button beside the composer opens the same meters on hover or press, with a
   link to the Settings face.
 - Other providers can be added later as kinds implementing
-  `sagmans.usage.usage-source` (OpenRouter, say), each with its own Settings
+  `sagmans.usage.usage-source` (such as OpenRouter), each with its own Settings
   face and the same meters.
 
 ## Use
 
 1. In Settings, `+ New` a Model provider and sign in to OpenCode Go, Z.AI or
    Z.AI Coding CN (with that provider's API key).
-2. Open Pi → Settings → the usage source's name. With that provider there the
-   panel is linked; choose **Refresh** to check.
+2. Open Pi → Settings and choose the usage source's name. With that provider
+   there the panel is linked; choose **Refresh** to check.
 3. **Refresh** checks again with the same sign-in. A failed check keeps the
    last good meters and shows why. If the provider is removed or needs a
    sign-in again, the panel says so.
@@ -46,7 +58,7 @@ monthly MCP tool-call limits.
 ## Develop
 
 Tools are pinned in `mise.toml`. Run the checks through mise so they use Node
-26.15.1:
+26.15.1. Run `scripts/setup-hooks` once after cloning to enable the Git hooks.
 
 ```sh
 mise install
@@ -57,6 +69,12 @@ mise exec -- npm test
 mise exec -- npm run test:page
 ```
 
+## Contributing
+
+Public bug reports are welcome; external contributions are not accepted. See
+[CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately per
+[SECURITY.md](SECURITY.md).
+
 ## License
 
-MIT-NC, see [LICENSE](LICENSE).
+MIT No-Claude License (MIT-NC), see [LICENSE](LICENSE).
