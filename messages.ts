@@ -30,6 +30,7 @@ export const messages = usagePlugin.messages({
 		zai: "Z.AI",
 		zaiCn: "Z.AI Coding CN",
 		ollamaCloud: "Ollama Cloud",
+		anthropic: "Anthropic",
 		subtitle: "Usage limits",
 		tickRead: "See usage",
 		tickManage: "Refresh usage",

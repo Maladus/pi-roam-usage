@@ -4,8 +4,9 @@ Guidance for coding agents in this repository. [README.md](README.md) is the
 user-facing source of truth for behavior and installation; keep it true when
 behavior changes.
 
-`sagmans.usage` (package `sagmans-pi-roam-usage`) shows OpenCode Go, Z.AI and
-Ollama Cloud subscription usage meters in Settings and the composer footer. It
+`sagmans.usage` (package `sagmans-pi-roam-usage`) shows OpenCode Go, Z.AI,
+Ollama Cloud and Anthropic subscription usage meters in Settings and the
+composer footer. It
 supports Pi Roam `^1.10.0`, needs Node `>=26.15.1`, and is installed from
 GitHub (this fork: `Maladus/pi-roam-usage`); no npm package is published.
 
@@ -18,6 +19,7 @@ GitHub (this fork: `Maladus/pi-roam-usage`); no npm package is published.
 | `opencode-go.ts` | OpenCode Go usage client and parser. |
 | `zai.ts` | Z.AI and Z.AI Coding CN clients and parser. |
 | `ollama-cloud.ts` | Ollama Cloud balance client and parser. |
+| `anthropic.ts` | Anthropic OAuth usage client and parser. |
 | `http.ts`, `fetch-error.ts` | Shared user agent, safe error type and error-detail sanitizer. |
 | `usage-pill.tsx` | Composer footer pill and popover. |
 | `usage-settings.tsx` | Settings face and status line. |

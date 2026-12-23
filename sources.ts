@@ -2,15 +2,15 @@
 // usage, and the message key for its name. Shared by the server and the page so both agree on what a source reads.
 
 import { builtInKindOf, COMPATIBLE_TYPE, CompatibleKind } from "@earendil-works/pi-roam/v1/providers";
-import { OllamaCloudKind, OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
+import { AnthropicKind, OllamaCloudKind, OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
 
 /** The message key holding a source's name. */
-export type SourceNameKey = "openCodeGo" | "zai" | "zaiCn" | "ollamaCloud";
+export type SourceNameKey = "openCodeGo" | "zai" | "zaiCn" | "ollamaCloud" | "anthropic";
 
 /** What the faces and the server need to know about one usage source. */
 export interface SourceFace {
 	/** Its kind's short name under this plugin (`<plugin id>.<id>`). */
-	readonly id: "opencode-go" | "zai" | "zai-coding-cn" | "ollama-cloud";
+	readonly id: "opencode-go" | "zai" | "zai-coding-cn" | "ollama-cloud" | "anthropic";
 	/** Its thing kind's full name. */
 	readonly kind: string;
 	/** Its name's message key. */
@@ -57,5 +57,20 @@ export const OLLAMA_CLOUD_SOURCE: SourceFace = {
 	providerKind: CompatibleKind.name,
 };
 
+/** The Anthropic usage source: the Anthropic model provider signed in with a Claude Pro or Max subscription. */
+export const ANTHROPIC_SOURCE: SourceFace = {
+	id: "anthropic",
+	kind: AnthropicKind.name,
+	nameKey: "anthropic",
+	providerType: "anthropic",
+	providerKind: builtInKindOf("anthropic")?.name ?? "pi.providers.anthropic",
+};
+
 /** All usage sources, in the order their faces list them. */
-export const SOURCES: readonly SourceFace[] = [OPENCODE_GO_SOURCE, ZAI_SOURCE, ZAI_CN_SOURCE, OLLAMA_CLOUD_SOURCE];
+export const SOURCES: readonly SourceFace[] = [
+	OPENCODE_GO_SOURCE,
+	ZAI_SOURCE,
+	ZAI_CN_SOURCE,
+	OLLAMA_CLOUD_SOURCE,
+	ANTHROPIC_SOURCE,
+];

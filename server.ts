@@ -30,7 +30,9 @@ import {
 	thingInterface,
 	thingServer,
 } from "@earendil-works/pi-roam/v1/server";
+import { fetchAnthropicUsage } from "./anthropic.ts";
 import {
+	AnthropicKind,
 	OllamaCloudKind,
 	OpenCodeGoKind,
 	type UsageMeter,
@@ -44,7 +46,14 @@ import { UsageFetchError } from "./fetch-error.ts";
 import { fetchOllamaCloudUsage } from "./ollama-cloud.ts";
 import { fetchOpenCodeGoUsage } from "./opencode-go.ts";
 import { usagePlugin } from "./plugin.ts";
-import { OLLAMA_CLOUD_SOURCE, OPENCODE_GO_SOURCE, type SourceFace, ZAI_CN_SOURCE, ZAI_SOURCE } from "./sources.ts";
+import {
+	ANTHROPIC_SOURCE,
+	OLLAMA_CLOUD_SOURCE,
+	OPENCODE_GO_SOURCE,
+	type SourceFace,
+	ZAI_CN_SOURCE,
+	ZAI_SOURCE,
+} from "./sources.ts";
 import { fetchZaiUsage, ZAI_CODING_CN_USAGE_URL, ZAI_USAGE_URL } from "./zai.ts";
 
 /** No snapshot yet: no successful check, no failure. */
@@ -109,6 +118,13 @@ const ZaiCnSnapshot = usagePlugin.thingValue(ZaiCnKind, "zai-cn-snapshot", {
 
 /** The Ollama Cloud source's last snapshot. */
 const OllamaCloudSnapshot = usagePlugin.thingValue(OllamaCloudKind, "ollama-cloud-snapshot", {
+	version: 1,
+	schema: UsageSnapshot,
+	empty: EMPTY,
+});
+
+/** The Anthropic source's last snapshot. */
+const AnthropicSnapshot = usagePlugin.thingValue(AnthropicKind, "anthropic-snapshot", {
 	version: 1,
 	schema: UsageSnapshot,
 	empty: EMPTY,
@@ -345,6 +361,13 @@ const OLLAMA_CLOUD_CONFIG: SourceConfig = {
 	modelsFileKey: true,
 };
 
+/** The Anthropic source reads `https://api.anthropic.com/api/oauth/usage` with the Claude Pro/Max sign-in. */
+const ANTHROPIC_CONFIG: SourceConfig = {
+	face: ANTHROPIC_SOURCE,
+	name: "Anthropic",
+	fetchUsage: (key, signal) => fetchAnthropicUsage(key, signal),
+};
+
 export default defineFacet((host) => {
 	thingInterface(host, UsageSource);
 	thingServer(host, OpenCodeGoKind, {
@@ -362,5 +385,9 @@ export default defineFacet((host) => {
 	thingServer(host, OllamaCloudKind, {
 		values: [OllamaCloudSnapshot],
 		implement: ({ thing, self }) => serveSource(self, OllamaCloudSnapshot.at(self, thing), OLLAMA_CLOUD_CONFIG),
+	});
+	thingServer(host, AnthropicKind, {
+		values: [AnthropicSnapshot],
+		implement: ({ thing, self }) => serveSource(self, AnthropicSnapshot.at(self, thing), ANTHROPIC_CONFIG),
 	});
 });

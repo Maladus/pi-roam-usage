@@ -1,8 +1,8 @@
 // The usage source interface (`sagmans.usage.usage-source`): a snapshot of usage meters for one provider account, read
 // with the model provider's own credential (from the providers plugin's sign-in). Read lets people see the snapshot
 // and whether the source is linked; Manage lets an Admin refresh the meters. Seeded kinds cover OpenCode Go
-// (`sagmans.usage.opencode-go`), Z.AI's GLM Coding Plan (`sagmans.usage.zai`, `sagmans.usage.zai-coding-cn`) and
-// Ollama Cloud (`sagmans.usage.ollama-cloud`).
+// (`sagmans.usage.opencode-go`), Z.AI's GLM Coding Plan (`sagmans.usage.zai`, `sagmans.usage.zai-coding-cn`),
+// Ollama Cloud (`sagmans.usage.ollama-cloud`) and Anthropic's Claude Pro/Max sign-in (`sagmans.usage.anthropic`).
 import {
 	admin,
 	arr,
@@ -148,4 +148,17 @@ export const OllamaCloudKind = usagePlugin.thing("ollama-cloud", {
 	ticks: {},
 	input: obj({}),
 	seed: { name: "Ollama Cloud", input: {} },
+});
+
+/**
+ * Anthropic (`sagmans.usage.anthropic`): the seeded usage source for a Claude Pro or Max subscription signed in as the
+ * Anthropic model provider (its OAuth sign-in; an API key has no usage endpoint).
+ */
+export const AnthropicKind = usagePlugin.thing("anthropic", {
+	implements: UsageSource,
+	version: 1,
+	// None of its own: the interface's Read and Manage.
+	ticks: {},
+	input: obj({}),
+	seed: { name: "Anthropic", input: {} },
 });

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0]
+
+### Added
+
+- Anthropic (`sagmans.usage.anthropic`) usage source, seeded in Pi: holds
+  the Anthropic model provider signed in with a Claude Pro/Max subscription
+  and calls `https://api.anthropic.com/api/oauth/usage` with its OAuth access
+  token and the `oauth-2025-04-20` beta header. The 5-hour and weekly windows
+  (plus any per-model weekly window) show as meters from `five_hour` /
+  `seven_day` or the newer `limits` list. An API key has no usage endpoint.
+
+
 ## [0.4.0]
 
 ### Added

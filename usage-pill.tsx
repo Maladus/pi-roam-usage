@@ -23,9 +23,10 @@ import {
 	useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { OllamaCloudKind, OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
+import { AnthropicKind, OllamaCloudKind, OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import {
+	ANTHROPIC_SOURCE,
 	OLLAMA_CLOUD_SOURCE,
 	OPENCODE_GO_SOURCE,
 	SOURCES,
@@ -44,7 +45,8 @@ type AnyUsageHeld =
 	| Hold<typeof OpenCodeGoKind.contract, typeof USAGE_READ>
 	| Hold<typeof ZaiKind.contract, typeof USAGE_READ>
 	| Hold<typeof ZaiCnKind.contract, typeof USAGE_READ>
-	| Hold<typeof OllamaCloudKind.contract, typeof USAGE_READ>;
+	| Hold<typeof OllamaCloudKind.contract, typeof USAGE_READ>
+	| Hold<typeof AnthropicKind.contract, typeof USAGE_READ>;
 
 /** The composer footer's usage pill (see the file's head). */
 export function UsagePill({ where }: ComposerButtonProps) {
@@ -129,6 +131,7 @@ function UsagePanel({
 	if (source.id === "opencode-go") return <OpenCodeGoUsagePanel thing={thing} workspace={workspace} />;
 	if (source.id === "zai") return <ZaiUsagePanel thing={thing} workspace={workspace} />;
 	if (source.id === "ollama-cloud") return <OllamaCloudUsagePanel thing={thing} workspace={workspace} />;
+	if (source.id === "anthropic") return <AnthropicUsagePanel thing={thing} workspace={workspace} />;
 	return <ZaiCnUsagePanel thing={thing} workspace={workspace} />;
 }
 
@@ -154,6 +157,12 @@ function ZaiCnUsagePanel({ thing, workspace }: { readonly thing: ThingId; readon
 function OllamaCloudUsagePanel({ thing, workspace }: { readonly thing: ThingId; readonly workspace: WorkspaceId }) {
 	const held = useThing(OllamaCloudKind, workspace, thing as IdOf<typeof OllamaCloudKind>, USAGE_READ);
 	return <UsagePanelView held={held} source={OLLAMA_CLOUD_SOURCE} />;
+}
+
+/** The Anthropic source's panel. */
+function AnthropicUsagePanel({ thing, workspace }: { readonly thing: ThingId; readonly workspace: WorkspaceId }) {
+	const held = useThing(AnthropicKind, workspace, thing as IdOf<typeof AnthropicKind>, USAGE_READ);
+	return <UsagePanelView held={held} source={ANTHROPIC_SOURCE} />;
 }
 
 /** The usage source in the popover: its meters, the last failure, Refresh for a manager, and its status. */

@@ -5,11 +5,13 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { interfaceHeading, MonitoringIcon, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
-import { OllamaCloudKind, OpenCodeGoKind, UsageSource, ZaiCnKind, ZaiKind } from "./contract.ts";
+import { AnthropicKind, OllamaCloudKind, OpenCodeGoKind, UsageSource, ZaiCnKind, ZaiKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { usagePlugin } from "./plugin.ts";
 import { UsagePill } from "./usage-pill.tsx";
 import {
+	AnthropicSettings,
+	AnthropicStatus,
 	OllamaCloudSettings,
 	OllamaCloudStatus,
 	USAGE_READ,
@@ -58,6 +60,14 @@ export default defineFacet((_host, self) => {
 		configuration: true,
 		settings: { component: OllamaCloudSettings, read: USAGE_READ },
 		status: { component: OllamaCloudStatus, read: USAGE_READ },
+	});
+	thingPage(self, AnthropicKind, {
+		title: messages.message("anthropic"),
+		icon: MonitoringIcon,
+		views: [],
+		configuration: true,
+		settings: { component: AnthropicSettings, read: USAGE_READ },
+		status: { component: AnthropicStatus, read: USAGE_READ },
 	});
 	// The pill on the composer's figures row, in a session where a supported provider's model is chosen (usage-pill.tsx).
 	composerPart(self, { slot: "footer", part: usagePlugin.id("usage-pill"), component: UsagePill });

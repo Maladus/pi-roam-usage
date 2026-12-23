@@ -14,9 +14,24 @@ import {
 	WarningIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { ProviderMark } from "@earendil-works/pi-roam/v1/web/providers";
-import type { OllamaCloudKind, OpenCodeGoKind, UsageMeter, UsageSnapshot, ZaiCnKind, ZaiKind } from "./contract.ts";
+import type {
+	AnthropicKind,
+	OllamaCloudKind,
+	OpenCodeGoKind,
+	UsageMeter,
+	UsageSnapshot,
+	ZaiCnKind,
+	ZaiKind,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
-import { OLLAMA_CLOUD_SOURCE, OPENCODE_GO_SOURCE, type SourceFace, ZAI_CN_SOURCE, ZAI_SOURCE } from "./sources.ts";
+import {
+	ANTHROPIC_SOURCE,
+	OLLAMA_CLOUD_SOURCE,
+	OPENCODE_GO_SOURCE,
+	type SourceFace,
+	ZAI_CN_SOURCE,
+	ZAI_SOURCE,
+} from "./sources.ts";
 import styles from "./usage.module.css";
 
 /** What the Settings part and the status line read. */
@@ -78,6 +93,11 @@ export function ZaiCnStatus(props: ThingSettingsProps<typeof ZaiCnKind, typeof U
 /** The Ollama Cloud source's status line. */
 export function OllamaCloudStatus(props: ThingSettingsProps<typeof OllamaCloudKind, typeof USAGE_READ>) {
 	return <UsageStatusView held={props.held} source={OLLAMA_CLOUD_SOURCE} />;
+}
+
+/** The Anthropic source's status line. */
+export function AnthropicStatus(props: ThingSettingsProps<typeof AnthropicKind, typeof USAGE_READ>) {
+	return <UsageStatusView held={props.held} source={ANTHROPIC_SOURCE} />;
 }
 
 /** One source's Settings part, for any usage source. */
@@ -171,6 +191,11 @@ export function ZaiCnSettings(props: ThingSettingsProps<typeof ZaiCnKind, typeof
 /** The Ollama Cloud usage source's Settings part. */
 export function OllamaCloudSettings(props: ThingSettingsProps<typeof OllamaCloudKind, typeof USAGE_READ>) {
 	return <UsageSettingsView held={props.held} readOnly={props.readOnly} source={OLLAMA_CLOUD_SOURCE} />;
+}
+
+/** The Anthropic usage source's Settings part. */
+export function AnthropicSettings(props: ThingSettingsProps<typeof AnthropicKind, typeof USAGE_READ>) {
+	return <UsageSettingsView held={props.held} readOnly={props.readOnly} source={ANTHROPIC_SOURCE} />;
 }
 
 /** One limit: its label, big percentage, capsule meter and reset caption (also in the composer's usage popover). */
