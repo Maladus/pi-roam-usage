@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0]
+
+### Added
+
+- Anthropic's extra usage (pay-as-you-go credits) shows as a meter when it is
+  on: the dollars spent of the monthly limit in its label (e.g.
+  `Extra usage · $13.86 of $100.00`), its percent used, rate-limited at the
+  cap. `used_credits` / `monthly_limit` are read as cents (`decimal_places`,
+  2 by default), or from the `spend` block of `amount_minor` / `exponent`
+  when present; an unbounded pool (limit 0) is left out.
+
+
 ## [0.6.0]
 
 ### Changed

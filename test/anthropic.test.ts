@@ -17,7 +17,14 @@ const WINDOWS = {
 	seven_day: { utilization: 35.0, resets_at: "2026-04-14T16:59:59Z" },
 	seven_day_opus: { utilization: 12.0, resets_at: "2026-04-14T17:59:59Z" },
 	seven_day_sonnet: { utilization: 21.0, resets_at: "2026-04-14T17:59:59Z" },
-	extra_usage: { is_enabled: true, monthly_limit: 100.0, used_credits: 12.5, utilization: 12.5 },
+	extra_usage: {
+		is_enabled: true,
+		monthly_limit: 10000,
+		used_credits: 1386,
+		utilization: 13.86,
+		decimal_places: 2,
+		currency: "USD",
+	},
 };
 
 const LIMITS = {
@@ -52,7 +59,47 @@ describe("parseAnthropicUsage", () => {
 				percent: 21,
 				resetsAt: "2026-04-14T17:59:59Z",
 			},
+			{
+				id: "extra",
+				label: "Extra usage · $13.86 of $100.00",
+				status: "ok",
+				percent: 14,
+				resetsAt: "",
+			},
 		]);
+	});
+
+	it("reads the extra usage dollars from the spend block (amount_minor over exponent)", () => {
+		const meters = parseAnthropicUsage({
+			five_hour: { utilization: 6, resets_at: "2026-04-08T18:59:59Z" },
+			extra_usage: {
+				is_enabled: true,
+				spend: {
+					used: { amount_minor: 66, exponent: 2 },
+					limit: { amount_minor: 2000, exponent: 2 },
+				},
+			},
+		});
+		assert.deepEqual(meters[1], {
+			id: "extra",
+			label: "Extra usage · $0.66 of $20.00",
+			status: "ok",
+			percent: 3,
+			resetsAt: "",
+		});
+	});
+
+	it("leaves extra usage out when it is off or has no limit", () => {
+		const off = parseAnthropicUsage({
+			five_hour: { utilization: 6, resets_at: "2026-04-08T18:59:59Z" },
+			extra_usage: { is_enabled: false, monthly_limit: 10000, used_credits: 1386 },
+		});
+		assert.equal(off.length, 1);
+		const unbounded = parseAnthropicUsage({
+			five_hour: { utilization: 6, resets_at: "2026-04-08T18:59:59Z" },
+			extra_usage: { is_enabled: true, monthly_limit: 0, used_credits: 1386 },
+		});
+		assert.equal(unbounded.length, 1);
 	});
 
 	it("parses the limits list, naming a scoped weekly window after its model", () => {
@@ -67,6 +114,15 @@ describe("parseAnthropicUsage", () => {
 				resetsAt: "2026-04-14T17:59:59Z",
 			},
 		]);
+	});
+
+	it("marks a used-up extra usage as rate-limited", () => {
+		const meters = parseAnthropicUsage({
+			five_hour: { utilization: 6, resets_at: "2026-04-08T18:59:59Z" },
+			extra_usage: { is_enabled: true, monthly_limit: 10000, used_credits: 10000, utilization: 100 },
+		});
+		assert.equal(meters[1]?.status, "rate-limited");
+		assert.equal(meters[1]?.percent, 100);
 	});
 
 	it("marks a used-up window as rate-limited and clamps percents", () => {
@@ -103,7 +159,7 @@ describe("fetchAnthropicUsage", () => {
 		};
 		try {
 			const meters = await fetchAnthropicUsage("sk-ant-oat-test");
-			assert.equal(meters.length, 4);
+			assert.equal(meters.length, 5);
 			assert.equal(calls.length, 1);
 			assert.equal(calls[0]?.url, ANTHROPIC_USAGE_URL);
 			const headers = new Headers(calls[0]?.init?.headers);

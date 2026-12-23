@@ -3,7 +3,9 @@
 // (the model provider's `authorize` answers it as its key) and the OAuth beta header. The answer carries the 5-hour
 // window under `five_hour` and the weekly one under `seven_day` (with `utilization`, the percent already used, and
 // `resets_at`), optional per-model weekly windows, or a `limits` list naming them (`session`, `weekly_all`,
-// `weekly_scoped`). API keys (`sk-ant-api…`) cannot read it; errors become safe, person-facing messages here, never
+// `weekly_scoped`), and the optional pay-as-you-go pool under `extra_usage` (`is_enabled`, `used_credits` and
+// `monthly_limit` in cents — minor units, `decimal_places` 2, or a `spend` block of `amount_minor` / `exponent` — and
+// `utilization`). API keys (`sk-ant-api…`) cannot read it; errors become safe, person-facing messages here, never
 // including the token.
 
 import type { UsageMeter } from "./contract.ts";
@@ -75,6 +77,51 @@ function slugOf(name: string): string {
 	return slug === "" ? "model" : slug;
 }
 
+/** Cents (minor units) to dollars: `value` divided by 10 to the `decimals` power (2 unless the answer says otherwise). */
+function major(value: number, decimals: unknown): number {
+	const places = num(decimals) ?? 2;
+	return value / 10 ** places;
+}
+
+/** One side (used or limit) of the `spend` block: its `amount_minor` over 10 to its `exponent`. */
+function spendAmount(part: unknown): number | undefined {
+	const object = record(part);
+	const minor = object === undefined ? undefined : num(object.amount_minor);
+	if (minor === undefined) return undefined;
+	return major(minor, object?.exponent);
+}
+
+/** A dollar amount as people write it: `$13.86` for USD, `EUR 13.86` for another currency. */
+function money(amount: number, currency: string): string {
+	return currency === "USD" ? `$${amount.toFixed(2)}` : `${currency} ${amount.toFixed(2)}`;
+}
+
+/**
+ * The extra usage (pay-as-you-go credits) meter, from `extra_usage` (and the `spend` block inside it or at the top):
+ * the dollars spent of the monthly limit, as the percent used, named in its label. None when it is off or has no
+ * limit (an unbounded pool has no percent to show).
+ */
+function extraUsageMeter(extra: unknown, top: Json): UsageMeter | undefined {
+	const usage = record(extra);
+	if (usage === undefined || usage.is_enabled !== true) return undefined;
+	const spend = record(usage.spend) ?? record(top.spend);
+	const rawUsed = num(usage.used_credits);
+	const rawLimit = num(usage.monthly_limit);
+	const used = spendAmount(spend?.used) ?? (rawUsed === undefined ? undefined : major(rawUsed, usage.decimal_places));
+	const limit =
+		spendAmount(spend?.limit) ?? (rawLimit === undefined ? undefined : major(rawLimit, usage.decimal_places));
+	if (used === undefined || limit === undefined || limit <= 0) return undefined;
+	const percent = clampPercent(num(usage.utilization) ?? (used / limit) * 100);
+	const currency = text(usage.currency) ?? "USD";
+	return {
+		id: "extra",
+		label: `Extra usage · ${money(used, currency)} of ${money(limit, currency)}`,
+		status: percent >= 100 ? "rate-limited" : "ok",
+		percent,
+		resetsAt: "",
+	};
+}
+
 /** Parses Anthropic's usage answer into meters; throws `UsageFetchError` when it carries no usable window. */
 export function parseAnthropicUsage(body: unknown): UsageMeter[] {
 	const root = record(body);
@@ -109,6 +156,9 @@ export function parseAnthropicUsage(body: unknown): UsageMeter[] {
 		const meter = meterOf(id, label, window.utilization, window.resets_at);
 		if (meter !== undefined) meters.push(meter);
 	}
+	// The pay-as-you-go credits, when the account has them on: the dollars spent of the monthly limit.
+	const extra = extraUsageMeter(root.extra_usage, root);
+	if (extra !== undefined) meters.push(extra);
 	if (meters.length === 0) throw new UsageFetchError("Anthropic returned an unexpected usage response.");
 	return meters;
 }

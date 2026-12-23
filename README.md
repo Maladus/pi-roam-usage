@@ -12,10 +12,10 @@ that adds the Ollama Cloud usage source.
 
 Requires Pi Roam `^1.10.0` and `git` on the machine running Pi Roam.
 No npm package is published; install the pinned GitHub release (omit
-`@v0.6.0` to follow `main`):
+`@v0.7.0` to follow `main`):
 
 ```sh
-pi-roam plugin install git:github.com/Maladus/pi-roam-usage@v0.6.0 --yes
+pi-roam plugin install git:github.com/Maladus/pi-roam-usage@v0.7.0 --yes
 ```
 
 The same source can be added on the Plugins page.
@@ -57,9 +57,13 @@ The same source can be added on the Plugins page.
   (as the server) and calls `https://api.anthropic.com/api/oauth/usage` with
   its OAuth access token and the `oauth-2025-04-20` beta header. The 5-hour
   window and the weekly window (and any per-model weekly window) show as
-  meters from `five_hour` / `seven_day` or from the newer `limits` list. It
-  needs a Claude Pro or Max subscription sign-in: an Anthropic API key has no
-  usage endpoint.
+  meters from `five_hour` / `seven_day` or from the newer `limits` list. When
+  the account's extra usage credits are on, another meter shows the dollars
+  spent of the monthly limit, e.g. `Extra usage · $13.86 of $100.00` (from
+  `extra_usage.used_credits` / `monthly_limit` in cents, or its `spend` block
+  of `amount_minor` / `exponent`; an unbounded pool is left out). It needs a
+  Claude Pro or Max subscription sign-in: an Anthropic API key has no usage
+  endpoint.
 - **A source per place** (Pi, a project, a session): each kind is seeded once
   at Pi, and a person at Editor of a project or session may add another next
   to that place's login (`+ New` there). A source looks for its provider's

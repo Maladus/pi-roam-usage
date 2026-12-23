@@ -1,6 +1,6 @@
 {
 	"name": "sagmans-pi-roam-usage",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"private": true,
 	"description": "Shows subscription usage limits for model providers: OpenCode Go, Z.AI, Ollama Cloud and Anthropic.",
 	"license": "MIT-NC",
