@@ -11,6 +11,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# Pi Roam refuses plugin sources that carry .npmrc.
+.npmrc
 
 # OS
 .DS_Store
