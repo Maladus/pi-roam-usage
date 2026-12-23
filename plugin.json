@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "sagmans.usage",
-	"version": "0.3.1",
+	"version": "0.4.0",
 	"title": "Usage",
-	"description": "Shows subscription usage limits for model providers: OpenCode Go and Z.AI."
+	"description": "Shows subscription usage limits for model providers: OpenCode Go, Z.AI and Ollama Cloud."
 }

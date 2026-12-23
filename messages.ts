@@ -29,6 +29,7 @@ export const messages = usagePlugin.messages({
 		openCodeGo: "OpenCode Go",
 		zai: "Z.AI",
 		zaiCn: "Z.AI Coding CN",
+		ollamaCloud: "Ollama Cloud",
 		subtitle: "Usage limits",
 		tickRead: "See usage",
 		tickManage: "Refresh usage",

@@ -1,17 +1,21 @@
 # Usage
 
 Shows subscription usage limits for the model providers you're signed in to:
-OpenCode Go's 5-hour, weekly and monthly meters, plus Z.AI's 5-hour and weekly
-token limits and monthly MCP tool-call allowance.
+OpenCode Go's 5-hour, weekly and monthly meters, Z.AI's 5-hour and weekly
+token limits and monthly MCP tool-call allowance, and Ollama Cloud's session
+and weekly limits.
+
+This is a fork of [sagmans/pi-roam-usage](https://github.com/sagmans/pi-roam-usage)
+that adds the Ollama Cloud usage source.
 
 ## Install
 
 Requires Pi Roam `^1.10.0` and `git` on the machine running Pi Roam.
 No npm package is published; install the pinned GitHub release (omit
-`@v0.3.1` to follow `main`):
+`@v0.4.0` to follow `main`):
 
 ```sh
-pi-roam plugin install git:github.com/sagmans/pi-roam-usage@v0.3.1 --yes
+pi-roam plugin install git:github.com/Maladus/pi-roam-usage@v0.4.0 --yes
 ```
 
 The same source can be added on the Plugins page.
@@ -38,6 +42,16 @@ The same source can be added on the Plugins page.
   weekly token budgets and the monthly MCP tool-call allowance show as meters.
   The key stays with the providers plugin: the usage source stores only the
   last snapshot.
+- **Ollama Cloud** (`sagmans.usage.ollama-cloud`), seeded in Pi: it reads the
+  compatible endpoint whose name holds "ollama" (such as the `models.json`
+  entry `ollama-cloud` with `https://ollama.com/v1`), then calls
+  `https://ollama.com/api/balance`. Legacy plans show their session and weekly
+  limits (the percent used of each); current plans show the included balance
+  as one monthly meter. A compatible endpoint asks for a model with
+  `authorize({})`, so its key is read from the entry's `apiKey` value in
+  `models.json` instead — a literal, `$NAME` or `!command`, resolved on each
+  Refresh, never stored, shown or logged. A compatible endpoint made in
+  Settings rather than `models.json` has no readable key and says so.
 - **Composer footer pill**: while a supported provider's model is chosen, a
   button beside the composer opens the same meters on hover or press, with a
   link to the Settings face.
@@ -48,7 +62,10 @@ The same source can be added on the Plugins page.
 ## Use
 
 1. In Settings, `+ New` a Model provider and sign in to OpenCode Go, Z.AI or
-   Z.AI Coding CN (with that provider's API key).
+   Z.AI Coding CN (with that provider's API key). For Ollama Cloud, add a
+   compatible endpoint named `ollama-cloud` to the Pi's `models.json`: address
+   `https://ollama.com/v1`, API `openai-completions`, your key as `apiKey` and
+   its models.
 2. Open Pi → Settings and choose the usage source's name. With that provider
    there the panel is linked; choose **Refresh** to check.
 3. **Refresh** checks again with the same sign-in. A failed check keeps the

@@ -1,23 +1,22 @@
-// The usage sources this plugin shows in its faces: each one's kind name, the built-in model provider whose sign-in
-// reads its usage, and the message key for its name. Shared by the server and the page so both agree on what a source
-// reads.
+// The usage sources this plugin shows in its faces: each one's kind name, the model provider whose sign-in reads its
+// usage, and the message key for its name. Shared by the server and the page so both agree on what a source reads.
 
-import { builtInKindOf } from "@earendil-works/pi-roam/v1/providers";
-import { OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
+import { builtInKindOf, COMPATIBLE_TYPE, CompatibleKind } from "@earendil-works/pi-roam/v1/providers";
+import { OllamaCloudKind, OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
 
 /** The message key holding a source's name. */
-export type SourceNameKey = "openCodeGo" | "zai" | "zaiCn";
+export type SourceNameKey = "openCodeGo" | "zai" | "zaiCn" | "ollamaCloud";
 
 /** What the faces and the server need to know about one usage source. */
 export interface SourceFace {
 	/** Its kind's short name under this plugin (`<plugin id>.<id>`). */
-	readonly id: "opencode-go" | "zai" | "zai-coding-cn";
+	readonly id: "opencode-go" | "zai" | "zai-coding-cn" | "ollama-cloud";
 	/** Its thing kind's full name. */
 	readonly kind: string;
 	/** Its name's message key. */
 	readonly nameKey: SourceNameKey;
-	/** The built-in model provider kind (pi-ai id) whose sign-in reads its usage. */
-	readonly providerType: "opencode-go" | "zai" | "zai-coding-cn";
+	/** The model provider type (pi-ai id) whose sign-in reads its usage. */
+	readonly providerType: string;
 	/** That provider kind's full name at Pi. */
 	readonly providerKind: string;
 }
@@ -49,5 +48,14 @@ export const ZAI_CN_SOURCE: SourceFace = {
 	providerKind: builtInKindOf("zai-coding-cn")?.name ?? "pi.providers.zai-coding-cn",
 };
 
+/** The Ollama Cloud usage source: a compatible endpoint named for Ollama (its name holds "ollama"). */
+export const OLLAMA_CLOUD_SOURCE: SourceFace = {
+	id: "ollama-cloud",
+	kind: OllamaCloudKind.name,
+	nameKey: "ollamaCloud",
+	providerType: COMPATIBLE_TYPE,
+	providerKind: CompatibleKind.name,
+};
+
 /** All usage sources, in the order their faces list them. */
-export const SOURCES: readonly SourceFace[] = [OPENCODE_GO_SOURCE, ZAI_SOURCE, ZAI_CN_SOURCE];
+export const SOURCES: readonly SourceFace[] = [OPENCODE_GO_SOURCE, ZAI_SOURCE, ZAI_CN_SOURCE, OLLAMA_CLOUD_SOURCE];

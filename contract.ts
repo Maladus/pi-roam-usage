@@ -1,7 +1,8 @@
 // The usage source interface (`sagmans.usage.usage-source`): a snapshot of usage meters for one provider account, read
 // with the model provider's own credential (from the providers plugin's sign-in). Read lets people see the snapshot
 // and whether the source is linked; Manage lets an Admin refresh the meters. Seeded kinds cover OpenCode Go
-// (`sagmans.usage.opencode-go`) and Z.AI's GLM Coding Plan (`sagmans.usage.zai`, `sagmans.usage.zai-coding-cn`).
+// (`sagmans.usage.opencode-go`), Z.AI's GLM Coding Plan (`sagmans.usage.zai`, `sagmans.usage.zai-coding-cn`) and
+// Ollama Cloud (`sagmans.usage.ollama-cloud`).
 import {
 	admin,
 	arr,
@@ -133,4 +134,18 @@ export const ZaiCnKind = usagePlugin.thing("zai-coding-cn", {
 	ticks: {},
 	input: obj({}),
 	seed: { name: "Z.AI Coding CN", input: {} },
+});
+
+/**
+ * Ollama Cloud (`sagmans.usage.ollama-cloud`): the seeded usage source for an Ollama Cloud account. Its model
+ * provider is a compatible endpoint named for Ollama (its name holds "ollama", as the models.json entry
+ * `ollama-cloud`), whose key comes from its sign-in, or, for a provider kept in models.json, its `apiKey` value.
+ */
+export const OllamaCloudKind = usagePlugin.thing("ollama-cloud", {
+	implements: UsageSource,
+	version: 1,
+	// None of its own: the interface's Read and Manage.
+	ticks: {},
+	input: obj({}),
+	seed: { name: "Ollama Cloud", input: {} },
 });

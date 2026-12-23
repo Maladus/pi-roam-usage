@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0]
+
+### Added
+
+- Ollama Cloud (`sagmans.usage.ollama-cloud`) usage source, seeded in Pi:
+  reads the compatible endpoint whose name holds "ollama" (such as the
+  `models.json` entry `ollama-cloud`) and calls
+  `https://ollama.com/api/balance`. Legacy plans show their session and weekly
+  limits as percent used; current plans show the included balance as one
+  monthly meter. A configured compatible endpoint refuses `authorize({})`
+  (`needs-model`), so its key is the entry's `apiKey` value — a literal,
+  `$NAME` or `!command` — read from the config reader's `models.json` state
+  and resolved per refresh, never stored, shown or logged.
+- This fork of sagmans/pi-roam-usage publishes as `Maladus/pi-roam-usage`.
+
+
 ## [0.3.1]
 
 ### Changed

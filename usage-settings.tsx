@@ -14,9 +14,9 @@ import {
 	WarningIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { ProviderMark } from "@earendil-works/pi-roam/v1/web/providers";
-import type { OpenCodeGoKind, UsageMeter, UsageSnapshot, ZaiCnKind, ZaiKind } from "./contract.ts";
+import type { OllamaCloudKind, OpenCodeGoKind, UsageMeter, UsageSnapshot, ZaiCnKind, ZaiKind } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { OPENCODE_GO_SOURCE, type SourceFace, ZAI_CN_SOURCE, ZAI_SOURCE } from "./sources.ts";
+import { OLLAMA_CLOUD_SOURCE, OPENCODE_GO_SOURCE, type SourceFace, ZAI_CN_SOURCE, ZAI_SOURCE } from "./sources.ts";
 import styles from "./usage.module.css";
 
 /** What the Settings part and the status line read. */
@@ -73,6 +73,11 @@ export function ZaiStatus(props: ThingSettingsProps<typeof ZaiKind, typeof USAGE
 /** The Z.AI Coding CN source's status line. */
 export function ZaiCnStatus(props: ThingSettingsProps<typeof ZaiCnKind, typeof USAGE_READ>) {
 	return <UsageStatusView held={props.held} source={ZAI_CN_SOURCE} />;
+}
+
+/** The Ollama Cloud source's status line. */
+export function OllamaCloudStatus(props: ThingSettingsProps<typeof OllamaCloudKind, typeof USAGE_READ>) {
+	return <UsageStatusView held={props.held} source={OLLAMA_CLOUD_SOURCE} />;
 }
 
 /** One source's Settings part, for any usage source. */
@@ -161,6 +166,11 @@ export function ZaiSettings(props: ThingSettingsProps<typeof ZaiKind, typeof USA
 /** The Z.AI Coding CN usage source's Settings part. */
 export function ZaiCnSettings(props: ThingSettingsProps<typeof ZaiCnKind, typeof USAGE_READ>) {
 	return <UsageSettingsView held={props.held} readOnly={props.readOnly} source={ZAI_CN_SOURCE} />;
+}
+
+/** The Ollama Cloud usage source's Settings part. */
+export function OllamaCloudSettings(props: ThingSettingsProps<typeof OllamaCloudKind, typeof USAGE_READ>) {
+	return <UsageSettingsView held={props.held} readOnly={props.readOnly} source={OLLAMA_CLOUD_SOURCE} />;
 }
 
 /** One limit: its label, big percentage, capsule meter and reset caption (also in the composer's usage popover). */

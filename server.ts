@@ -1,8 +1,13 @@
-// The usage sources on the server: each one's last snapshot as a thing value, and the refresh that reads its
-// provider's usage endpoint with the key of the model provider signed in at Pi. That provider is held through the
-// providers plugin's `ModelProvider` interface, as the server (which is granted every tick of a kind, `authorize`
-// included), so the usage sources keep no key of their own.
+// The usage sources on the server: each one's last snapshot as a thing value, and the refresh that reads its provider's
+// usage endpoint with the key of the model provider at Pi. That provider is held through the providers plugin's
+// `ModelProvider` interface, as the server (which is granted every tick of a kind, `authorize` included), so the usage
+// sources keep no key of their own. A built-in kind's sign-in answers `authorize({})`; a configured provider (a
+// compatible endpoint, such as Ollama Cloud) refuses it with `needs-model`, so the Ollama Cloud source reads the
+// `apiKey` of its models.json entry instead (resolved per refresh, never stored).
 
+import { execFile } from "node:child_process";
+import { homedir } from "node:os";
+import { promisify } from "node:util";
 import {
 	type Ctx,
 	defineFacet,
@@ -17,8 +22,16 @@ import {
 	type ThingValueAt,
 } from "@earendil-works/pi-roam/v1";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
-import { ServerRuntime, thingAs, thingInterface, thingServer } from "@earendil-works/pi-roam/v1/server";
 import {
+	type ConfigFileDef,
+	ConfigFiles,
+	ServerRuntime,
+	thingAs,
+	thingInterface,
+	thingServer,
+} from "@earendil-works/pi-roam/v1/server";
+import {
+	OllamaCloudKind,
 	OpenCodeGoKind,
 	type UsageMeter,
 	UsageSnapshot,
@@ -28,9 +41,10 @@ import {
 	ZaiKind,
 } from "./contract.ts";
 import { UsageFetchError } from "./fetch-error.ts";
+import { fetchOllamaCloudUsage } from "./ollama-cloud.ts";
 import { fetchOpenCodeGoUsage } from "./opencode-go.ts";
 import { usagePlugin } from "./plugin.ts";
-import { OPENCODE_GO_SOURCE, type SourceFace, ZAI_CN_SOURCE, ZAI_SOURCE } from "./sources.ts";
+import { OLLAMA_CLOUD_SOURCE, OPENCODE_GO_SOURCE, type SourceFace, ZAI_CN_SOURCE, ZAI_SOURCE } from "./sources.ts";
 import { fetchZaiUsage, ZAI_CODING_CN_USAGE_URL, ZAI_USAGE_URL } from "./zai.ts";
 
 /** No snapshot yet: no successful check, no failure. */
@@ -44,6 +58,13 @@ interface SourceConfig {
 	readonly name: string;
 	/** Reads the provider's usage meters with `key`. */
 	readonly fetchUsage: (key: string, signal?: AbortSignal) => Promise<UsageMeter[]>;
+	/** Which model providers of the source's kind it reads; default: every one. */
+	readonly matches?: (row: ThingListRow) => boolean;
+	/**
+	 * Whether the provider is a configured one whose `authorize({})` refuses `needs-model` (a compatible endpoint): its
+	 * key is then the `apiKey` of its models.json entry, resolved per refresh.
+	 */
+	readonly modelsFileKey?: boolean;
 }
 
 /** What a refresh read of the provider's credential: its key, none there, or why not. */
@@ -51,6 +72,14 @@ type KeyRead =
 	| { readonly kind: "key"; readonly key: string }
 	| { readonly kind: "none" }
 	| { readonly kind: "problem"; readonly message: string };
+
+/** models.json's shape as this reads it: the providers map, each entry holding its own fields. */
+type ModelsFileValue = { readonly providers?: Readonly<Record<string, unknown>> };
+
+/** The deadline of a models.json `!command` key value, as pi gives it. */
+const KEY_COMMAND_TIMEOUT_MS = 10_000;
+
+const run = promisify(execFile);
 
 /** Whether `value` is still the empty snapshot (shown as no snapshot). */
 function isEmptySnapshot(value: UsageSnapshot): boolean {
@@ -78,6 +107,13 @@ const ZaiCnSnapshot = usagePlugin.thingValue(ZaiCnKind, "zai-cn-snapshot", {
 	empty: EMPTY,
 });
 
+/** The Ollama Cloud source's last snapshot. */
+const OllamaCloudSnapshot = usagePlugin.thingValue(OllamaCloudKind, "ollama-cloud-snapshot", {
+	version: 1,
+	schema: UsageSnapshot,
+	empty: EMPTY,
+});
+
 /** A safe message for a refusal of the providers plugin reading the provider's sign-in. */
 function signInProblem(error: unknown, name: string): string | undefined {
 	if (!(error instanceof PluginError)) return undefined;
@@ -89,6 +125,63 @@ function signInProblem(error: unknown, name: string): string | undefined {
 	if (code === "pi.providers.kept-pending") return `${name}'s sign-in isn't ready yet. Try again in a moment.`;
 	if (code === "pi.providers.address-changed") return `${name}'s address changed. Sign in again under Settings.`;
 	return undefined;
+}
+
+/**
+ * The `apiKey` value models.json's provider entry `name` declares, read from the config reader's current state of
+ * models.json (the providers plugin's declared file, taken by its name from the `ConfigFiles` registry as the server
+ * reads it). `undefined` when there is no such entry or it declares no key. The value is never shown, logged or kept:
+ * the caller resolves it per refresh.
+ */
+function modelsFileKeyValue(
+	candidates: ReadonlyMap<string, readonly { readonly token: unknown }[]>,
+	runtime: ServerRuntime,
+	name: string,
+): unknown {
+	const declared = candidates.get("models.json");
+	const token = declared?.[0]?.token;
+	if (token === undefined) return undefined;
+	const state = runtime.config.state(token as unknown as ConfigFileDef<ModelsFileValue, unknown>);
+	const layer = state?.layers.pi;
+	if (layer?.kind !== "read") return undefined;
+	const entry = layer.value.providers?.[name];
+	if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return undefined;
+	return (entry as Record<string, unknown>).apiKey;
+}
+
+/**
+ * Resolves a models.json key value to its key: a literal, `$NAME` / `${NAME}` (the server's environment; pi's own
+ * variables come from the login shell), or `!command` (its output, run in the server user's home folder, at most 10 s).
+ * `undefined` when it resolves to nothing. The key is never logged or returned to a page.
+ */
+export async function resolveModelsKeyValue(value: string): Promise<string | undefined> {
+	const text = value.trim();
+	if (text === "") return undefined;
+	if (text.startsWith("!")) {
+		const command = text.slice(1).trim();
+		if (command === "") return undefined;
+		try {
+			const { stdout } =
+				process.platform === "win32"
+					? await run(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", command], {
+							cwd: homedir(),
+							timeout: KEY_COMMAND_TIMEOUT_MS,
+							windowsHide: true,
+						})
+					: await run("/bin/sh", ["-c", command], { cwd: homedir(), timeout: KEY_COMMAND_TIMEOUT_MS });
+			const key = String(stdout).trim();
+			return key === "" ? undefined : key;
+		} catch {
+			return undefined;
+		}
+	}
+	const variable = /^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))$/.exec(text);
+	if (variable !== null) {
+		const name = variable[1] ?? variable[2];
+		const key = name === undefined ? undefined : process.env[name];
+		return key === undefined || key === "" ? undefined : key;
+	}
+	return text;
 }
 
 /**
@@ -105,10 +198,23 @@ function serveSource(self: Self<PiRoamPrincipal>, stored: ThingValueAt<UsageSnap
 	// The provider's kind is held through the things list as a watch: "linked" flips with its presence at Pi.
 	const listed = self.get(ThingsList, { workspace: PI_WORKSPACE, kind: providerKind, from: "" });
 	const linkedNow = self.writable(false);
-	self.on(listed.list, ({ value }) => linkedNow.set(value.rows.some((row) => !row.hidden && row.letIn)));
+	self.on(listed.list, ({ value }) => {
+		linkedNow.set(
+			value.rows.some((row) => !row.hidden && row.letIn && (config.matches === undefined || config.matches(row))),
+		);
+	});
 	const runtime = self.registry(ServerRuntime);
+	const files = self.registry(ConfigFiles);
+	/** A configured provider's key from its models.json entry (only for a source with `modelsFileKey`). */
+	const modelsFileKey =
+		config.modelsFileKey === true
+			? async (providerName: string): Promise<string | undefined> => {
+					const declared = modelsFileKeyValue(files.value, runtime.value, providerName);
+					return typeof declared === "string" ? await resolveModelsKeyValue(declared) : undefined;
+				}
+			: undefined;
 
-	/** The key of the source's model provider signed in at Pi, read as the server; or why none was read. */
+	/** The key of the source's model provider at Pi, read as the server; or why none was read. */
 	const readKey = async (root: Ctx<PiRoamPrincipal>): Promise<KeyRead> => {
 		const list = await root.get(ThingsList, { workspace: PI_WORKSPACE, kind: providerKind, from: "" });
 		let rows: readonly ThingListRow[];
@@ -127,6 +233,7 @@ function serveSource(self: Self<PiRoamPrincipal>, stored: ThingValueAt<UsageSnap
 		// Nearest last: the last provider of this kind signed in wins.
 		for (const row of rows.toReversed()) {
 			if (row.hidden || !row.letIn) continue;
+			if (config.matches !== undefined && !config.matches(row)) continue;
 			const id = idOf(ModelProvider, row);
 			if (id === undefined) continue;
 			let provider: Awaited<ReturnType<typeof asProvider>>;
@@ -153,6 +260,16 @@ function serveSource(self: Self<PiRoamPrincipal>, stored: ThingValueAt<UsageSnap
 					if (auth.apiKey !== undefined && auth.apiKey !== "") return { kind: "key", key: auth.apiKey };
 					problem ??= unreadable;
 				} catch (error) {
+					// A configured provider (a compatible endpoint, app-made or kept in models.json) refuses
+					// `authorize({})` with `needs-model`: a kept one's key is the `apiKey` of its models.json entry.
+					if (
+						error instanceof PluginError &&
+						error.code === "pi.providers.needs-model" &&
+						modelsFileKey !== undefined
+					) {
+						const key = await modelsFileKey(row.name);
+						if (key !== undefined && key !== "") return { kind: "key", key };
+					}
 					problem ??= signInProblem(error, name) ?? unreadable;
 				}
 			} finally {
@@ -219,6 +336,15 @@ const ZAI_CN_CONFIG: SourceConfig = {
 	fetchUsage: (key, signal) => fetchZaiUsage(key, ZAI_CODING_CN_USAGE_URL, "Z.AI Coding CN", signal),
 };
 
+/** The Ollama Cloud source reads `https://ollama.com/api/balance` with the compatible endpoint named for Ollama. */
+const OLLAMA_CLOUD_CONFIG: SourceConfig = {
+	face: OLLAMA_CLOUD_SOURCE,
+	name: "Ollama Cloud",
+	fetchUsage: (key, signal) => fetchOllamaCloudUsage(key, signal),
+	matches: (row) => row.name.toLowerCase().includes("ollama"),
+	modelsFileKey: true,
+};
+
 export default defineFacet((host) => {
 	thingInterface(host, UsageSource);
 	thingServer(host, OpenCodeGoKind, {
@@ -232,5 +358,9 @@ export default defineFacet((host) => {
 	thingServer(host, ZaiCnKind, {
 		values: [ZaiCnSnapshot],
 		implement: ({ thing, self }) => serveSource(self, ZaiCnSnapshot.at(self, thing), ZAI_CN_CONFIG),
+	});
+	thingServer(host, OllamaCloudKind, {
+		values: [OllamaCloudSnapshot],
+		implement: ({ thing, self }) => serveSource(self, OllamaCloudSnapshot.at(self, thing), OLLAMA_CLOUD_CONFIG),
 	});
 });

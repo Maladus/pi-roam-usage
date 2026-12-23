@@ -4,10 +4,10 @@ Guidance for coding agents in this repository. [README.md](README.md) is the
 user-facing source of truth for behavior and installation; keep it true when
 behavior changes.
 
-`sagmans.usage` (package `sagmans-pi-roam-usage`) shows OpenCode Go and Z.AI
-subscription usage meters in Settings and the composer footer. It supports Pi
-Roam `^1.10.0`, needs Node `>=26.15.1`, and is installed from GitHub; no npm
-package is published.
+`sagmans.usage` (package `sagmans-pi-roam-usage`) shows OpenCode Go, Z.AI and
+Ollama Cloud subscription usage meters in Settings and the composer footer. It
+supports Pi Roam `^1.10.0`, needs Node `>=26.15.1`, and is installed from
+GitHub (this fork: `Maladus/pi-roam-usage`); no npm package is published.
 
 | Path | Purpose |
 | --- | --- |
@@ -17,6 +17,7 @@ package is published.
 | `sources.ts` | Source definitions shared by server and page. |
 | `opencode-go.ts` | OpenCode Go usage client and parser. |
 | `zai.ts` | Z.AI and Z.AI Coding CN clients and parser. |
+| `ollama-cloud.ts` | Ollama Cloud balance client and parser. |
 | `http.ts`, `fetch-error.ts` | Shared user agent, safe error type and error-detail sanitizer. |
 | `usage-pill.tsx` | Composer footer pill and popover. |
 | `usage-settings.tsx` | Settings face and status line. |
@@ -48,7 +49,11 @@ package is published.
 
 - Never store, log or return provider keys. Read credentials from the model
   provider sign-in through the providers plugin's `ModelProvider` interface;
-  snapshots contain only meters, `checkedAt` and a person-facing error.
+  a configured provider refuses `authorize({})` with `needs-model`, so the
+  Ollama Cloud source reads its models.json entry's `apiKey` value through the
+  config reader's state and resolves it per refresh (literal, `$NAME` or
+  `!command`), never keeping it; snapshots contain only meters, `checkedAt`
+  and a person-facing error.
 - Keep every failure message safe for people: cap provider error detail and
   scrub the provider key before putting either in `UsageFetchError` or a
   stored snapshot.

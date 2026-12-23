@@ -23,9 +23,16 @@ import {
 	useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
+import { OllamaCloudKind, OpenCodeGoKind, ZaiCnKind, ZaiKind } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { OPENCODE_GO_SOURCE, SOURCES, type SourceFace, ZAI_CN_SOURCE, ZAI_SOURCE } from "./sources.ts";
+import {
+	OLLAMA_CLOUD_SOURCE,
+	OPENCODE_GO_SOURCE,
+	SOURCES,
+	type SourceFace,
+	ZAI_CN_SOURCE,
+	ZAI_SOURCE,
+} from "./sources.ts";
 import styles from "./usage.module.css";
 import { EmptyState, ErrorBanner, MeterTile, USAGE_READ } from "./usage-settings.tsx";
 
@@ -36,7 +43,8 @@ const MODEL = ["model"] as const;
 type AnyUsageHeld =
 	| Hold<typeof OpenCodeGoKind.contract, typeof USAGE_READ>
 	| Hold<typeof ZaiKind.contract, typeof USAGE_READ>
-	| Hold<typeof ZaiCnKind.contract, typeof USAGE_READ>;
+	| Hold<typeof ZaiCnKind.contract, typeof USAGE_READ>
+	| Hold<typeof OllamaCloudKind.contract, typeof USAGE_READ>;
 
 /** The composer footer's usage pill (see the file's head). */
 export function UsagePill({ where }: ComposerButtonProps) {
@@ -120,6 +128,7 @@ function UsagePanel({
 }) {
 	if (source.id === "opencode-go") return <OpenCodeGoUsagePanel thing={thing} workspace={workspace} />;
 	if (source.id === "zai") return <ZaiUsagePanel thing={thing} workspace={workspace} />;
+	if (source.id === "ollama-cloud") return <OllamaCloudUsagePanel thing={thing} workspace={workspace} />;
 	return <ZaiCnUsagePanel thing={thing} workspace={workspace} />;
 }
 
@@ -139,6 +148,12 @@ function ZaiUsagePanel({ thing, workspace }: { readonly thing: ThingId; readonly
 function ZaiCnUsagePanel({ thing, workspace }: { readonly thing: ThingId; readonly workspace: WorkspaceId }) {
 	const held = useThing(ZaiCnKind, workspace, thing as IdOf<typeof ZaiCnKind>, USAGE_READ);
 	return <UsagePanelView held={held} source={ZAI_CN_SOURCE} />;
+}
+
+/** The Ollama Cloud source's panel. */
+function OllamaCloudUsagePanel({ thing, workspace }: { readonly thing: ThingId; readonly workspace: WorkspaceId }) {
+	const held = useThing(OllamaCloudKind, workspace, thing as IdOf<typeof OllamaCloudKind>, USAGE_READ);
+	return <UsagePanelView held={held} source={OLLAMA_CLOUD_SOURCE} />;
 }
 
 /** The usage source in the popover: its meters, the last failure, Refresh for a manager, and its status. */

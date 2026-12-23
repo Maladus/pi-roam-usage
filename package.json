@@ -1,8 +1,8 @@
 {
 	"name": "sagmans-pi-roam-usage",
-	"version": "0.3.1",
+	"version": "0.4.0",
 	"private": true,
-	"description": "Shows subscription usage limits for model providers: OpenCode Go and Z.AI.",
+	"description": "Shows subscription usage limits for model providers: OpenCode Go, Z.AI and Ollama Cloud.",
 	"license": "MIT-NC",
 	"files": [
 		"plugin.json",
@@ -13,6 +13,7 @@
 		"sources.ts",
 		"opencode-go.ts",
 		"zai.ts",
+		"ollama-cloud.ts",
 		"http.ts",
 		"fetch-error.ts",
 		"messages.ts",
@@ -26,7 +27,7 @@
 	],
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/sagmans/pi-roam-usage.git"
+		"url": "git+https://github.com/Maladus/pi-roam-usage.git"
 	},
 	"type": "module",
 	"exports": {
