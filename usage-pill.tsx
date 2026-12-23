@@ -1,11 +1,14 @@
-// The composer footer's usage pill: while the conversation's model uses a supported provider (OpenCode Go or Z.AI), a
-// quiet button on the figures' row opens the usage source's meters on hover (or a press toggles them), reading the
-// same snapshot its Settings face shows, so a person's limits are one hover from where they write. It draws nothing
-// for another provider's model, outside a conversation, or before the things and the choice load: these meters are the
-// subscription's, not the model's cost beside them.
+// The composer footer's usage pill: while the conversation's model uses a supported provider (OpenCode Go, Z.AI,
+// Ollama Cloud or Anthropic), a quiet button on the figures' row opens the usage source's meters on hover (or a press
+// toggles them), reading the same snapshot its Settings face shows, so a person's limits are one hover from where
+// they write. A source lives at Pi or next to a login in a project or session, and reads the nearest login at or above
+// its own place: the pill picks the source that reads the chosen model's provider (the one closest below it, before
+// the next deeper login of the kind). It draws nothing for another provider's model, when no source reads the chosen
+// login (one above is overridden by a nearer source for another login), outside a conversation, or before the things
+// and the choice load: these meters are the subscription's, not the model's cost beside them.
 
 import { Button, Link } from "@earendil-works/elanor-react";
-import type { IdOf, ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { IdOf, ThingId, ThingListRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	ErrorLine,
@@ -65,15 +68,37 @@ export function UsagePill({ where }: ComposerButtonProps) {
 	const chosenRow =
 		model === null || model === undefined ? undefined : rows?.find((row) => row.thing === model.provider);
 	const chosenSource =
-		chosenRow === undefined ? undefined : SOURCES.find((face) => face.providerKind === chosenRow.kind);
-	// The usage source the reader is let in on (a hidden one isn't theirs to hold).
-	const source =
-		chosenSource === undefined
+		chosenRow === undefined
 			? undefined
-			: rows?.find((row) => row.kind === chosenSource.kind && row.letIn && !row.hidden);
-	if (chosenSource === undefined || source === undefined) return null;
+			: SOURCES.find(
+					(face) =>
+						face.providerKind === chosenRow.kind && (face.matches === undefined || face.matches(chosenRow)),
+				);
+	if (chosenRow === undefined || chosenSource === undefined || rows === undefined) return null;
+	const source = sourceReading(chosenRow, chosenSource, rows);
+	if (source === undefined) return null;
 	// Where it lives: a row coming from a workspace above, else the composer's own.
 	return <UsagePopover thing={source.thing} workspace={source.from ?? where.workspace} source={chosenSource} />;
+}
+
+/**
+ * The usage source that reads provider `chosen`: a source looks up from its own workspace, the nearest provider of
+ * its kind winning, so the sources that read `chosen` are those at its level (same workspace) or below it, up to the
+ * next deeper provider. The one closest to `chosen` (smallest level) is shown; none there: none reads its login.
+ */
+export function sourceReading(
+	chosen: ThingListRow,
+	face: SourceFace,
+	rows: readonly ThingListRow[],
+): ThingListRow | undefined {
+	const readsKind = (row: ThingListRow): boolean =>
+		(face.matches === undefined || face.matches(row)) && row.letIn && !row.hidden;
+	const nextDeeper = rows
+		.filter((row) => row.kind === chosen.kind && readsKind(row) && row.level > chosen.level)
+		.reduce((at, row) => Math.min(at, row.level), Number.POSITIVE_INFINITY);
+	return rows
+		.filter((row) => row.kind === face.kind && readsKind(row) && row.level >= chosen.level && row.level < nextDeeper)
+		.sort((a, b) => a.level - b.level)[0];
 }
 
 /** The pill and its popover: a hover or a press opens the meters, and the way to the Settings face is below them. */

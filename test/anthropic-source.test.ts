@@ -18,9 +18,10 @@ import {
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { type AttemptId, CredentialSignIn, flowOf } from "@earendil-works/pi-roam/v1/auth";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { builtInKindOf } from "@earendil-works/pi-roam/v1/providers";
 import { FileVaultKind } from "@earendil-works/pi-roam/v1/secrets";
-import { makeThing, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { makeThing, makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
 import {
 	owner as machineOwner,
 	type PagePerson,
@@ -105,17 +106,21 @@ async function withFetch<T>(
 	}
 }
 
-/** Holds the usage thing as `who` in Pi, running `fn` with its reference and context. */
-async function holding<T>(who: PagePerson, fn: (ref: Ref, ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promise<T> {
+/** Holds a usage thing (the seeded one in Pi by default) as `who`, running `fn` with its reference and context. */
+async function holding<T>(
+	who: PagePerson,
+	fn: (ref: Ref, ctx: Ctx<PiRoamPrincipal>) => Promise<T>,
+	where: { readonly workspace: WorkspaceId; readonly thing: ThingId } = { workspace: pi, thing: usage },
+): Promise<T> {
 	const host = await t.client(who, context);
 	return host.root(async (ctx) => {
-		const ref = await ctx.get(AnthropicKind.contract, { workspace: pi, thing: usage });
+		const ref = await ctx.get(AnthropicKind.contract, { workspace: where.workspace, thing: where.thing });
 		return fn(ref, ctx);
 	}, context);
 }
 
-/** Signs in to Anthropic with `key` by API key and makes the Anthropic model provider thing at Pi, as Settings does. */
-async function connect(key: string): Promise<ThingId> {
+/** Signs in to Anthropic with `key` by API key and makes the Anthropic model provider thing in `workspace` (Pi by default), as Settings does. */
+async function connect(key: string, workspace: WorkspaceId = pi): Promise<ThingId> {
 	const host = await t.client(owner, context);
 	const attempt: AttemptId = await host.root(async (ctx) => {
 		const signIn = await ctx.get(CredentialSignIn, {});
@@ -149,7 +154,7 @@ async function connect(key: string): Promise<ThingId> {
 			things,
 			PROVIDER,
 			{
-				workspace: pi,
+				workspace,
 				name: "Anthropic",
 				input: { attempt },
 				by: { kind: "person", person: owner.person },
@@ -209,6 +214,67 @@ describe("the Anthropic usage source", () => {
 		assert.deepEqual(calls, [
 			{ url: ANTHROPIC_USAGE_URL, auth: "Bearer sk-ant-oat-test", beta: ANTHROPIC_OAUTH_BETA },
 		]);
+	});
+
+	it("reads the project's login from a source in a project, the nearest one winning", async () => {
+		// A login at Pi, and a project under it with its own login and its own Anthropic usage source next to it.
+		await connect("sk-ant-pi");
+		const project = await asServer(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const { workspace } = await makeWorkspace(
+				things,
+				Project,
+				{
+					workspace: pi,
+					name: "Konplan",
+					input: { folder: t.home as never, model: null },
+					by: { kind: "person", person: owner.person },
+				},
+				ctx,
+			);
+			return workspace;
+		});
+		await connect("sk-ant-project", project);
+		const projectUsage = await asServer(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const { thing } = await makeThing(
+				things,
+				AnthropicKind,
+				{
+					workspace: project,
+					name: "Anthropic",
+					input: {},
+					by: { kind: "person", person: owner.person },
+				},
+				ctx,
+			);
+			return thing as ThingId;
+		});
+		const auth: (string | null)[] = [];
+		await withFetch(
+			async (_input, init) => {
+				auth.push(new Headers(init?.headers).get("authorization"));
+				return json(200, SAMPLE);
+			},
+			async () => {
+				await holding(
+					owner,
+					async (ref, ctx) => {
+						await until(ref.linked!, (value) => value === true, within("the project source", context));
+						await ref.refresh!({}, ctx);
+						await until(ref.snapshot!, CHECKED, within("the project snapshot", context));
+					},
+					{ workspace: project, thing: projectUsage },
+				);
+				await holding(owner, async (ref, ctx) => {
+					await until(ref.linked!, (value) => value === true, within("the Pi source", context));
+					await ref.refresh!({}, ctx);
+					await until(ref.snapshot!, CHECKED, within("the Pi snapshot", context));
+				});
+			},
+		);
+		// The source in the project reads the project's login; the seeded one at Pi keeps reading Pi's.
+		assert.deepEqual(auth, ["Bearer sk-ant-project", "Bearer sk-ant-pi"]);
 	});
 
 	it("keeps the last good meters when a refresh fails", async () => {

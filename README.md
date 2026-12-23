@@ -12,10 +12,10 @@ that adds the Ollama Cloud usage source.
 
 Requires Pi Roam `^1.10.0` and `git` on the machine running Pi Roam.
 No npm package is published; install the pinned GitHub release (omit
-`@v0.5.0` to follow `main`):
+`@v0.6.0` to follow `main`):
 
 ```sh
-pi-roam plugin install git:github.com/Maladus/pi-roam-usage@v0.5.0 --yes
+pi-roam plugin install git:github.com/Maladus/pi-roam-usage@v0.6.0 --yes
 ```
 
 The same source can be added on the Plugins page.
@@ -60,9 +60,17 @@ The same source can be added on the Plugins page.
   meters from `five_hour` / `seven_day` or from the newer `limits` list. It
   needs a Claude Pro or Max subscription sign-in: an Anthropic API key has no
   usage endpoint.
+- **A source per place** (Pi, a project, a session): each kind is seeded once
+  at Pi, and a person at Editor of a project or session may add another next
+  to that place's login (`+ New` there). A source looks for its provider's
+  sign-in from its own place upwards, the nearest one winning, so a login in
+  a project shows its usage only there and below. One source per place and
+  kind applies (the nearest; the ones from above are overridden there).
 - **Composer footer pill**: while a supported provider's model is chosen, a
   button beside the composer opens the same meters on hover or press, with a
-  link to the Settings face.
+  link to the Settings face. It picks the source that reads the chosen
+  model's login (the one closest to that login's place), so two logins of one
+  kind on the path keep their own numbers.
 - Other providers can be added later as kinds implementing
   `sagmans.usage.usage-source` (such as OpenRouter), each with its own Settings
   face and the same meters.
@@ -76,7 +84,9 @@ The same source can be added on the Plugins page.
    `https://ollama.com/v1`, API `openai-completions`, your key as `apiKey` and
    its models.
 2. Open Pi → Settings and choose the usage source's name. With that provider
-   there the panel is linked; choose **Refresh** to check.
+   at or above the source's place the panel is linked; choose **Refresh** to
+   check. For a login that lives in a project or session, add the source
+   there: in that place, `+ New` the source (Anthropic, Ollama Cloud, …).
 3. **Refresh** checks again with the same sign-in. A failed check keeps the
    last good meters and shows why. If the provider is removed or needs a
    sign-in again, the panel says so.

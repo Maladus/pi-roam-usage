@@ -7,6 +7,7 @@ import {
 	admin,
 	arr,
 	bool,
+	editor,
 	evolveInterface,
 	int,
 	method,
@@ -107,6 +108,10 @@ export const UsageSource = evolveInterface(
 const OpenCodeGoKindV1 = usagePlugin.thing("opencode-go", {
 	implements: UsageSourceV1,
 	version: 1,
+	// A person at Editor of a project or a session may add one next to that place's login; the seeded one stays at Pi.
+	make: { atLeast: editor, for: "people" },
+	// One per place: the nearest source applies there and below, hiding the ones from above.
+	override: true,
 	// None of its own: the interface's Read and Manage.
 	ticks: {},
 	input: obj({}),
@@ -120,6 +125,10 @@ export const OpenCodeGoKind = OpenCodeGoKindV1.evolve((e) => e, { implements: Us
 export const ZaiKind = usagePlugin.thing("zai", {
 	implements: UsageSource,
 	version: 1,
+	// A person at Editor of a project or a session may add one next to that place's login; the seeded one stays at Pi.
+	make: { atLeast: editor, for: "people" },
+	// One per place: the nearest source applies there and below, hiding the ones from above.
+	override: true,
 	// None of its own: the interface's Read and Manage.
 	ticks: {},
 	input: obj({}),
@@ -130,6 +139,10 @@ export const ZaiKind = usagePlugin.thing("zai", {
 export const ZaiCnKind = usagePlugin.thing("zai-coding-cn", {
 	implements: UsageSource,
 	version: 1,
+	// A person at Editor of a project or a session may add one next to that place's login; the seeded one stays at Pi.
+	make: { atLeast: editor, for: "people" },
+	// One per place: the nearest source applies there and below, hiding the ones from above.
+	override: true,
 	// None of its own: the interface's Read and Manage.
 	ticks: {},
 	input: obj({}),
@@ -144,6 +157,10 @@ export const ZaiCnKind = usagePlugin.thing("zai-coding-cn", {
 export const OllamaCloudKind = usagePlugin.thing("ollama-cloud", {
 	implements: UsageSource,
 	version: 1,
+	// A person at Editor of a project or a session may add one next to that place's login; the seeded one stays at Pi.
+	make: { atLeast: editor, for: "people" },
+	// One per place: the nearest source applies there and below, hiding the ones from above.
+	override: true,
 	// None of its own: the interface's Read and Manage.
 	ticks: {},
 	input: obj({}),
@@ -157,6 +174,10 @@ export const OllamaCloudKind = usagePlugin.thing("ollama-cloud", {
 export const AnthropicKind = usagePlugin.thing("anthropic", {
 	implements: UsageSource,
 	version: 1,
+	// A person at Editor of a project or a session may add one next to that place's login; the seeded one stays at Pi.
+	make: { atLeast: editor, for: "people" },
+	// One per place: the nearest source applies there and below, hiding the ones from above.
+	override: true,
 	// None of its own: the interface's Read and Manage.
 	ticks: {},
 	input: obj({}),

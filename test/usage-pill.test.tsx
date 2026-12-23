@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import type { ThingListRow } from "@earendil-works/pi-roam/v1";
 import { allow, constant, BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { builtInKindOf } from "@earendil-works/pi-roam/v1/providers";
@@ -17,8 +18,9 @@ import {
 	standIn,
 	standInValue,
 } from "@earendil-works/pi-roam/v1/testing/page";
-import { OpenCodeGoKind, type UsageState, ZaiKind } from "../contract.ts";
-import { UsagePill } from "../usage-pill.tsx";
+import { AnthropicKind, OpenCodeGoKind, type UsageState, ZaiKind } from "../contract.ts";
+import { ANTHROPIC_SOURCE } from "../sources.ts";
+import { sourceReading, UsagePill } from "../usage-pill.tsx";
 import usageWeb from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -300,5 +302,45 @@ describe("the composer's usage pill", () => {
 		assert.match(shown, /5-hour limit/);
 		assert.match(shown, /28%/);
 		assert.deepEqual(page!.errors, []);
+	});
+});
+
+/** A bare list row of `kind` at `level`, for the source-reading rule. */
+function row(thing: string, kind: string, name: string, level: number): ThingListRow {
+	return { thing, kind, name, level, letIn: true, hidden: false } as unknown as ThingListRow;
+}
+
+describe("sourceReading", () => {
+	const ANTHROPIC_PROVIDER = builtInKindOf("anthropic");
+	if (ANTHROPIC_PROVIDER === undefined) throw new Error("pi-ai has no anthropic provider");
+	const piProvider = row("p-pi", ANTHROPIC_PROVIDER.name, "Anthropic", 0);
+	const piSource = row("s-pi", AnthropicKind.name, "Anthropic", 0);
+	const projectProvider = row("p-proj", ANTHROPIC_PROVIDER.name, "Anthropic", 2);
+	const projectSource = row("s-proj", AnthropicKind.name, "Anthropic", 2);
+	const all = [piProvider, piSource, projectProvider, projectSource];
+
+	it("picks the source that reads the chosen login, not merely the nearest one", () => {
+		// The Pi login is read by the Pi source even where a project has its own source and login.
+		assert.equal(sourceReading(piProvider, ANTHROPIC_SOURCE, all), piSource);
+		// The project login is read by the project source next to it.
+		assert.equal(sourceReading(projectProvider, ANTHROPIC_SOURCE, all), projectSource);
+	});
+
+	it("shows a project source for a Pi login when no project login is in its way", () => {
+		// With override the Pi source is hidden in the project: the visible project source reads the Pi login.
+		const rows = [piProvider, projectSource];
+		assert.equal(sourceReading(piProvider, ANTHROPIC_SOURCE, rows), projectSource);
+	});
+
+	it("shows nothing when the visible source belongs to another login", () => {
+		// Only the project source is visible, and a project login sits between it and the chosen Pi login.
+		const rows = [piProvider, projectSource, projectProvider];
+		assert.equal(sourceReading(piProvider, ANTHROPIC_SOURCE, rows), undefined);
+	});
+
+	it("leaves out hidden and other-kind sources", () => {
+		const hidden = { ...projectSource, thing: "s-hidden", hidden: true } as unknown as ThingListRow;
+		const other = row("s-zai", ZaiKind.name, "Z.AI", 2);
+		assert.equal(sourceReading(projectProvider, ANTHROPIC_SOURCE, [piSource, hidden, other]), undefined);
 	});
 });

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0]
+
+### Changed
+
+- Usage sources live per place: each kind is seeded once at Pi, and a person
+  at Editor of a project or session may add one next to that place's login
+  (`make`, `override`: one per place; the nearest applies there and below).
+- A source looks for its model provider's sign-in from its own workspace
+  upwards, the nearest one winning, and holds the provider where its row
+  lives.
+- The composer pill picks the usage source that reads the chosen model's
+  login — the one closest below that login before the next deeper login of
+  the kind — instead of the first match, and matches an Ollama Cloud source
+  only to a compatible endpoint named for Ollama.
+
+
 ## [0.5.0]
 
 ### Added

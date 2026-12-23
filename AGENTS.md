@@ -62,6 +62,9 @@ GitHub (this fork: `Maladus/pi-roam-usage`); no npm package is published.
 - Keep `USAGE_USER_AGENT` in `http.ts` in sync with the package version.
 - Preserve the kind/interface versions and migrations in `contract.ts`;
   existing sources keep their stored snapshots across upgrades.
+- Sources live per place (Pi, a project, a session): read model providers from
+  the source's own workspace upwards with the things list (nearest last,
+  iterated backwards, nearest wins); the kinds declare `make` and `override`.
 - Keep source definitions in `sources.ts` shared by server and page so both
   agree on kind names, provider types and message keys.
 - Never track `.npmrc`: Pi Roam refuses a plugin source that carries one at

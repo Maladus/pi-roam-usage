@@ -19,6 +19,8 @@ export interface SourceFace {
 	readonly providerType: string;
 	/** That provider kind's full name at Pi. */
 	readonly providerKind: string;
+	/** Which providers of the kind this source reads (their names); default: every one. */
+	readonly matches?: (row: { readonly name: string }) => boolean;
 }
 
 /** The OpenCode Go usage source. */
@@ -55,6 +57,7 @@ export const OLLAMA_CLOUD_SOURCE: SourceFace = {
 	nameKey: "ollamaCloud",
 	providerType: COMPATIBLE_TYPE,
 	providerKind: CompatibleKind.name,
+	matches: (row) => row.name.toLowerCase().includes("ollama"),
 };
 
 /** The Anthropic usage source: the Anthropic model provider signed in with a Claude Pro or Max subscription. */

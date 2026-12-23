@@ -1,9 +1,11 @@
 // The usage sources on the server: each one's last snapshot as a thing value, and the refresh that reads its provider's
-// usage endpoint with the key of the model provider at Pi. That provider is held through the providers plugin's
-// `ModelProvider` interface, as the server (which is granted every tick of a kind, `authorize` included), so the usage
-// sources keep no key of their own. A built-in kind's sign-in answers `authorize({})`; a configured provider (a
-// compatible endpoint, such as Ollama Cloud) refuses it with `needs-model`, so the Ollama Cloud source reads the
-// `apiKey` of its models.json entry instead (resolved per refresh, never stored).
+// usage endpoint with the key of a model provider. A source lives at Pi or in a project or session next to a login
+// (`override`: one per place); it looks for its provider's sign-in from its own workspace upwards, the nearest one
+// winning (the things list of its workspace: farthest above first, nearest last). That provider is held through the
+// providers plugin's `ModelProvider` interface, as the server (which is granted every tick of a kind, `authorize`
+// included), so the usage sources keep no key of their own. A built-in kind's sign-in answers `authorize({})`; a
+// configured provider (a compatible endpoint, such as Ollama Cloud) refuses it with `needs-model`, so the Ollama Cloud
+// source reads the `apiKey` of its models.json entry instead (resolved per refresh, never stored).
 
 import { execFile } from "node:child_process";
 import { homedir } from "node:os";
@@ -13,13 +15,13 @@ import {
 	defineFacet,
 	idOf,
 	type KindName,
-	PI_WORKSPACE,
 	type PiRoamPrincipal,
 	PluginError,
 	type Self,
 	type ThingListRow,
 	ThingsList,
 	type ThingValueAt,
+	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import {
@@ -67,8 +69,6 @@ interface SourceConfig {
 	readonly name: string;
 	/** Reads the provider's usage meters with `key`. */
 	readonly fetchUsage: (key: string, signal?: AbortSignal) => Promise<UsageMeter[]>;
-	/** Which model providers of the source's kind it reads; default: every one. */
-	readonly matches?: (row: ThingListRow) => boolean;
 	/**
 	 * Whether the provider is a configured one whose `authorize({})` refuses `needs-model` (a compatible endpoint): its
 	 * key is then the `apiKey` of its models.json entry, resolved per refresh.
@@ -205,18 +205,24 @@ export async function resolveModelsKeyValue(value: string): Promise<string | und
  * so each provider's adapter owns its endpoint and response parsing while the sign-in and snapshot lifecycle stay
  * shared.
  */
-function serveSource(self: Self<PiRoamPrincipal>, stored: ThingValueAt<UsageSnapshot>, config: SourceConfig) {
+function serveSource(
+	self: Self<PiRoamPrincipal>,
+	stored: ThingValueAt<UsageSnapshot>,
+	config: SourceConfig,
+	workspace: WorkspaceId,
+) {
 	const { face, name } = config;
 	const providerKind = face.providerKind as KindName;
 	const noProvider = `No ${name} sign-in was found. Connect ${name} in Settings, then refresh.`;
 	const unreadable = `Couldn't read the ${name} sign-in. Check it in Settings and try again.`;
 	const asProvider = thingAs(self, ModelProvider);
-	// The provider's kind is held through the things list as a watch: "linked" flips with its presence at Pi.
-	const listed = self.get(ThingsList, { workspace: PI_WORKSPACE, kind: providerKind, from: "" });
+	// The provider's kind is held through the things list of the source's own workspace as a watch: "linked" flips with
+	// the presence of a matching provider at or above it.
+	const listed = self.get(ThingsList, { workspace, kind: providerKind, from: "" });
 	const linkedNow = self.writable(false);
 	self.on(listed.list, ({ value }) => {
 		linkedNow.set(
-			value.rows.some((row) => !row.hidden && row.letIn && (config.matches === undefined || config.matches(row))),
+			value.rows.some((row) => !row.hidden && row.letIn && (face.matches === undefined || face.matches(row))),
 		);
 	});
 	const runtime = self.registry(ServerRuntime);
@@ -230,9 +236,9 @@ function serveSource(self: Self<PiRoamPrincipal>, stored: ThingValueAt<UsageSnap
 				}
 			: undefined;
 
-	/** The key of the source's model provider at Pi, read as the server; or why none was read. */
+	/** The key of the nearest model provider at or above the source's workspace, read as the server; or why none. */
 	const readKey = async (root: Ctx<PiRoamPrincipal>): Promise<KeyRead> => {
-		const list = await root.get(ThingsList, { workspace: PI_WORKSPACE, kind: providerKind, from: "" });
+		const list = await root.get(ThingsList, { workspace, kind: providerKind, from: "" });
 		let rows: readonly ThingListRow[];
 		try {
 			// The list is sent only while followed: one look, then let go.
@@ -246,15 +252,16 @@ function serveSource(self: Self<PiRoamPrincipal>, stored: ThingValueAt<UsageSnap
 			list.release();
 		}
 		let problem: string | undefined;
-		// Nearest last: the last provider of this kind signed in wins.
+		// Nearest last: the list read backwards, the nearest provider of this kind signed in wins.
 		for (const row of rows.toReversed()) {
 			if (row.hidden || !row.letIn) continue;
-			if (config.matches !== undefined && !config.matches(row)) continue;
+			if (face.matches !== undefined && !face.matches(row)) continue;
 			const id = idOf(ModelProvider, row);
 			if (id === undefined) continue;
 			let provider: Awaited<ReturnType<typeof asProvider>>;
 			try {
-				provider = await asProvider({ workspace: PI_WORKSPACE, thing: id }, root);
+				// The provider lives where its row comes from: here (no `from`), or the workspace above on the path.
+				provider = await asProvider({ workspace: row.from ?? workspace, thing: id }, root);
 			} catch {
 				// A kind not installed here or a thing denied meanwhile: try the others.
 				problem ??= unreadable;
@@ -357,7 +364,6 @@ const OLLAMA_CLOUD_CONFIG: SourceConfig = {
 	face: OLLAMA_CLOUD_SOURCE,
 	name: "Ollama Cloud",
 	fetchUsage: (key, signal) => fetchOllamaCloudUsage(key, signal),
-	matches: (row) => row.name.toLowerCase().includes("ollama"),
 	modelsFileKey: true,
 };
 
@@ -372,22 +378,26 @@ export default defineFacet((host) => {
 	thingInterface(host, UsageSource);
 	thingServer(host, OpenCodeGoKind, {
 		values: [OpenCodeGoSnapshot],
-		implement: ({ thing, self }) => serveSource(self, OpenCodeGoSnapshot.at(self, thing), OPENCODE_GO_CONFIG),
+		implement: ({ thing, self, workspace }) =>
+			serveSource(self, OpenCodeGoSnapshot.at(self, thing), OPENCODE_GO_CONFIG, workspace),
 	});
 	thingServer(host, ZaiKind, {
 		values: [ZaiSnapshot],
-		implement: ({ thing, self }) => serveSource(self, ZaiSnapshot.at(self, thing), ZAI_CONFIG),
+		implement: ({ thing, self, workspace }) => serveSource(self, ZaiSnapshot.at(self, thing), ZAI_CONFIG, workspace),
 	});
 	thingServer(host, ZaiCnKind, {
 		values: [ZaiCnSnapshot],
-		implement: ({ thing, self }) => serveSource(self, ZaiCnSnapshot.at(self, thing), ZAI_CN_CONFIG),
+		implement: ({ thing, self, workspace }) =>
+			serveSource(self, ZaiCnSnapshot.at(self, thing), ZAI_CN_CONFIG, workspace),
 	});
 	thingServer(host, OllamaCloudKind, {
 		values: [OllamaCloudSnapshot],
-		implement: ({ thing, self }) => serveSource(self, OllamaCloudSnapshot.at(self, thing), OLLAMA_CLOUD_CONFIG),
+		implement: ({ thing, self, workspace }) =>
+			serveSource(self, OllamaCloudSnapshot.at(self, thing), OLLAMA_CLOUD_CONFIG, workspace),
 	});
 	thingServer(host, AnthropicKind, {
 		values: [AnthropicSnapshot],
-		implement: ({ thing, self }) => serveSource(self, AnthropicSnapshot.at(self, thing), ANTHROPIC_CONFIG),
+		implement: ({ thing, self, workspace }) =>
+			serveSource(self, AnthropicSnapshot.at(self, thing), ANTHROPIC_CONFIG, workspace),
 	});
 });
