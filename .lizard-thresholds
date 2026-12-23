@@ -1,0 +1,4 @@
+ccn=28
+ccn_reason=The existing Z.AI response parser predates the shared complexity gate; keep below this ceiling and split it before raising the limit.
+length=211
+length_reason=The existing page test harness predates the shared complexity gate; keep below this ceiling and split it before raising the limit.

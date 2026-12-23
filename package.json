@@ -1,0 +1,58 @@
+{
+	"name": "sagmans-pi-roam-usage",
+	"version": "0.3.0",
+	"description": "Shows subscription usage limits for model providers: OpenCode Go and Z.AI.",
+	"license": "MIT-NC",
+	"files": [
+		"plugin.json",
+		"plugin.ts",
+		"web.tsx",
+		"contract.ts",
+		"server.ts",
+		"sources.ts",
+		"opencode-go.ts",
+		"zai.ts",
+		"http.ts",
+		"fetch-error.ts",
+		"messages.ts",
+		"usage-pill.tsx",
+		"usage-settings.tsx",
+		"usage.module.css",
+		"README.md",
+		"CHANGELOG.md",
+		"SECURITY.md",
+		"LICENSE"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/sagmans/pi-roam-usage.git"
+	},
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "1.11.0",
+		"@biomejs/biome": "2.3.5",
+		"@testing-library/dom": "10.4.2",
+		"@testing-library/user-event": "14.6.14",
+		"@types/node": "22.19.19",
+		"jsdom": "31.0.1",
+		"typescript": "7.1.1-rc"
+	},
+	"overrides": {
+		"semver": "7.8.6"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\""
+	}
+}

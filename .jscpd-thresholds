@@ -1,0 +1,2 @@
+threshold=7
+threshold_reason=Shared page and server test fixtures repeat setup steps; extract a fixture before raising this ceiling.

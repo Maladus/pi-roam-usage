@@ -1,0 +1,16 @@
+# Node
+node_modules/
+
+# Build and test output
+dist/
+coverage/
+*.tsbuildinfo
+*.tgz
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store

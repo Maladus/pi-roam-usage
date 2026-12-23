@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Runs shellcheck and shfmt on the exact staged snapshot whenever tracked shell
+# scripts change. Delegates to scripts/lint-shell.sh so pre-commit and pre-push
+# share one discovery and flag definition.
+set -euo pipefail
+
+# shellcheck source=.githooks/lib/helpers.sh
+. "${HOOK_HELPERS:?run from .githooks (scripts/setup-hooks)}"
+
+readonly CHECK_TIMEOUT_SECONDS=60
+readonly SCRATCH_PREFIX=pi-roam-usage-shell
+readonly SHELL_PATHSPECS=('*.sh' '.githooks/*.d/*' 'scripts/setup-hooks' ':!.githooks/lib')
+
+# Reject staged symlinks before path filtering so a typechange cannot bypass this check.
+staged_modes=$(staged_git ls-files --stage) || exit 1
+if grep -q '^120000 ' <<<"$staged_modes"; then
+	echo "pre-commit: staged symlinks are not allowed" >&2
+	exit 1
+fi
+
+staged=$(staged_git diff --cached --name-only --diff-filter=ACMRT -- "${SHELL_PATHSPECS[@]}") || exit 1
+[[ -n "$staged" ]] || exit 0
+
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/${SCRATCH_PREFIX}.XXXXXX")
+# Only this run's temporary directory is removed.
+# shellcheck disable=SC2329  # Invoked via EXIT trap.
+cleanup() {
+	if [[ -d "${scratch:-}" && "${scratch##*/}" == "$SCRATCH_PREFIX".* ]]; then
+		rm -rf -- "$scratch"
+	fi
+}
+trap cleanup EXIT
+trap 'exit "$SIGNAL_STATUS_HUP"' HUP
+trap 'exit "$SIGNAL_STATUS_INT"' INT
+trap 'exit "$SIGNAL_STATUS_TERM"' TERM
+scratch=$(cd -P -- "$scratch" && pwd -P)
+
+staged_git checkout-index --all --prefix="$scratch/tree/"
+cd "$scratch/tree"
+run_step 'staged shell lint and format' "$CHECK_TIMEOUT_SECONDS" bash scripts/lint-shell.sh

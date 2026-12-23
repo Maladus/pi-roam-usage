@@ -1,0 +1,5 @@
+# Check tools for this plugin. Run them through mise (`mise exec -- …`), so every
+# machine runs the checks with the same releases; pi-roam's plugin checker needs
+# Node 26.15.1 or newer.
+[tools]
+node = "26.15.1"

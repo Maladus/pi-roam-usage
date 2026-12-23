@@ -1,0 +1,47 @@
+# Changelog
+
+## [0.3.0]
+
+### Added
+
+- Z.AI (`sagmans.usage.zai`) and Z.AI Coding CN
+  (`sagmans.usage.zai-coding-cn`) usage sources, seeded in Pi: each reads the
+  matching built-in model provider's sign-in and shows the GLM Coding Plan
+  5-hour and weekly token limits and the monthly MCP tool-call allowance.
+  Failures keep the last good meters and never include the key.
+- The composer footer's usage pill and popover, showing the chosen provider's
+  meters (OpenCode Go or Z.AI) on hover or press with a link to the Settings
+  face.
+
+### Changed
+
+- Plugin id renamed to `sagmans.usage` (package `sagmans-pi-roam-usage`); kind
+  names are now `sagmans.usage.usage-source`, `sagmans.usage.opencode-go`,
+  `sagmans.usage.zai` and `sagmans.usage.zai-coding-cn`. The repository folder
+  stays `pi-roam-usage`.
+
+## [0.2.0]
+
+### Changed
+
+- The OpenCode Go usage source reads usage with the sign-in of the OpenCode Go
+  model provider at Global (held through the providers plugin's
+  `pi.providers.model-provider` interface, as the server) instead of keeping
+  its own key. The API key rows and sheet are gone, and the usage source
+  stores only its last snapshot.
+- Usage source interface version 2: `hasKey`, `setKey` and `removeKey` are
+  replaced by `linked` (a sign-in it can read usage with is there) and
+  `refresh`. The OpenCode Go kind moves to version 2, its stored snapshot kept.
+
+## [0.1.0]
+
+### Added
+
+- The usage source interface (`dev.usage.usage-source`): a provider account's
+  usage meters, the key kept in Secrets, Read for people and Manage (Admin)
+  for refresh and the key.
+- OpenCode Go (`dev.usage.opencode-go`), seeded in Pi: its 5-hour, weekly and
+  monthly meters from `https://opencode.ai/inference/go/v1/usage`, a Settings
+  panel with a capsule meter and percentage each, an API key row opening its
+  sheet, and a status line.
+- A failed check keeps the last good meters and says why.

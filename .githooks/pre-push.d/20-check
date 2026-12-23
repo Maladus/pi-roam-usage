@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Runs typecheck, Biome, plugin check, tests, shell checks, lockfile validation,
+# dependency audits and a pack dry-run on each pushed commit. The repository has
+# no hosted CI, so this hook is the only gate.
+set -euo pipefail
+
+# Lowest npm advisory severity that blocks a push; matches the shared template.
+readonly AUDIT_LEVEL=high
+# Step bounds so a stalled package tool or test run fails instead of hanging.
+readonly INSTALL_TIMEOUT_SECONDS=300
+readonly SUITE_TIMEOUT_SECONDS=600
+readonly NETWORK_TIMEOUT_SECONDS=120
+
+for tool in npm shellcheck shfmt; do
+	command -v "$tool" >/dev/null || {
+		echo "pre-push: $tool is missing" >&2
+		exit 1
+	}
+done
+
+checks() {
+	run_step 'npm check' "$SUITE_TIMEOUT_SECONDS" npm run check || return 1
+	run_step 'npm test' "$SUITE_TIMEOUT_SECONDS" npm test || return 1
+	run_step 'npm test:page' "$SUITE_TIMEOUT_SECONDS" npm run --silent test:page || return 1
+	run_step 'shell lint and format' "$SUITE_TIMEOUT_SECONDS" bash scripts/lint-shell.sh || return 1
+	# The lockfile must describe a complete, consistent dependency tree.
+	run_step 'npm ls' "$SUITE_TIMEOUT_SECONDS" npm ls --all --package-lock-only >/dev/null || return 1
+	# Dependency gates: known high or critical advisories, and registry
+	# signatures plus provenance of every installed package.
+	run_step 'npm audit' "$NETWORK_TIMEOUT_SECONDS" npm audit --audit-level="$AUDIT_LEVEL" || return 1
+	run_step 'npm audit signatures' "$NETWORK_TIMEOUT_SECONDS" npm audit signatures || return 1
+	run_step 'npm pack dry run' "$SUITE_TIMEOUT_SECONDS" npm pack --dry-run --ignore-scripts >/dev/null || return 1
+}
+
+# Helpers (staged_git, pushed_shas, at_sha, run_step, darwin_only) from .githooks/lib.
+# shellcheck source=.githooks/lib/helpers.sh
+. "${HOOK_HELPERS:?run from .githooks (scripts/setup-hooks)}"
+
+top=$(git rev-parse --show-toplevel)
+# A temporary worktree has no dependencies: install them from that commit's
+# lockfile (never resolved; lifecycle scripts stay off). In place, the clone's
+# install is used.
+install_deps() {
+	[[ "$(pwd -P)" != "$(CDPATH='' cd -- "$top" && pwd -P)" ]] || return 0
+	[[ -f package-lock.json ]] || {
+		echo "pre-push: package-lock.json missing" >&2
+		return 1
+	}
+	run_step 'npm ci' "$INSTALL_TIMEOUT_SECONDS" npm ci --ignore-scripts --no-audit --no-fund >/dev/null || return 1
+}
+
+# at_sha runs this with set -e off, so every step returns on failure.
+run_at() {
+	install_deps || return 1
+	checks || return 1
+}
+
+# Each pushed commit is tested as pushed: in place when it is a clean HEAD,
+# otherwise in a temporary worktree. A for loop, never `| while`, so a failure
+# blocks the push.
+shas=$(pushed_shas <"$HOOK_STDIN_FILE") || exit 1
+for pp_commit in $shas; do
+	echo "pre-push: $(basename -- "$0"): checking $pp_commit" >&2
+	if ! at_sha "$pp_commit" run_at; then
+		echo "pre-push: $(basename -- "$0"): checks failed for $pp_commit" >&2
+		exit 1
+	fi
+done

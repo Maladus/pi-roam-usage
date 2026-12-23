@@ -1,0 +1,387 @@
+/*
+ * The usage source's Settings panel and its parts. Elanor's tokens only: the soft surface, the three limit columns,
+ * capsule meters, status chip, empty and error states, and the status line.
+ */
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+	box-sizing: border-box;
+	padding: var(--semantic-dimension-space-padding-x-large);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-surface);
+}
+
+.header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+	flex-wrap: wrap;
+}
+
+.identity {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.mark {
+	display: grid;
+	place-items: center;
+	flex: none;
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-icon-primary);
+}
+
+.headingGroup {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-inline-size: 0;
+}
+
+.title {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-heading-app-5);
+}
+
+.subtitle {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	flex-wrap: wrap;
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding-block: 0.25rem;
+	padding-inline: 0.625rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	font: var(--semantic-typography-ui-tertiary);
+	white-space: nowrap;
+}
+
+.chip[data-tone="positive"] {
+	background: var(--semantic-color-background-fill-secondary-positive);
+	color: var(--semantic-color-text-on-secondary-fill-positive);
+}
+
+.chip[data-tone="negative"] {
+	background: var(--semantic-color-background-fill-secondary-negative);
+	color: var(--semantic-color-text-on-secondary-fill-negative);
+}
+
+.chipDot {
+	inline-size: 0.4375rem;
+	block-size: 0.4375rem;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.meters {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+	gap: var(--semantic-dimension-space-gap-x-large);
+}
+
+.meter {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.meterHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-block-size: 1.125rem;
+}
+
+.meterLabel {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.limited {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	flex: none;
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-tertiary);
+	white-space: nowrap;
+}
+
+.limitedIcon {
+	display: inline-flex;
+	inline-size: 0.875rem;
+	block-size: 0.875rem;
+}
+
+.limitedIcon svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.figure {
+	display: flex;
+	align-items: baseline;
+	gap: 0.125rem;
+	color: var(--semantic-color-text-primary);
+}
+
+.percent {
+	font: var(--semantic-typography-heading-app-2);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+}
+
+.percentSign {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.meterRoot {
+	display: block;
+	inline-size: 100%;
+}
+
+.meterTrack {
+	display: block;
+	block-size: 0.375rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+	overflow: hidden;
+}
+
+.meterIndicator {
+	display: block;
+	block-size: 100%;
+	border-radius: inherit;
+}
+
+.indicatorNeutral {
+	background: var(--semantic-color-background-fill-primary);
+}
+
+.reset {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.banner {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block: var(--semantic-dimension-space-padding-small);
+	padding-inline: var(--semantic-dimension-space-padding-medium);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.bannerIcon {
+	display: inline-flex;
+	flex: none;
+	inline-size: 1rem;
+	block-size: 1rem;
+	margin-block-start: 0.125rem;
+	color: var(--semantic-color-icon-warning);
+}
+
+.bannerIcon svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.bannerText {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-inline-size: 0;
+}
+
+.bannerTitle {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.bannerNote {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.empty {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	max-inline-size: 32rem;
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+}
+
+.emptyIcon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.emptyIcon svg {
+	inline-size: 1.25rem;
+	block-size: 1.25rem;
+}
+
+.emptyText {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-inline-size: 0;
+}
+
+.emptyTitle {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-heading-app-6);
+}
+
+.emptyBody {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.statusLine {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.statusDot {
+	display: inline-block;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--semantic-color-icon-secondary);
+}
+
+.statusLine[data-usage-status="ok"] .statusDot {
+	background: var(--semantic-color-icon-positive);
+}
+
+.statusLine[data-usage-status="warning"] .statusDot {
+	background: var(--semantic-color-icon-warning);
+}
+
+.statusLine[data-usage-status="negative"] .statusDot {
+	background: var(--semantic-color-icon-negative);
+}
+
+/*
+ * The composer footer's usage pill and its popover: a quiet icon button on the figures' row, and the meters it opens,
+ * the panel's tiles made compact for a narrow popover.
+ */
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	block-size: 1.25rem;
+	padding-inline: 0.25rem;
+	border: var(--semantic-dimension-border-width-default) solid transparent;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-icon-secondary);
+	cursor: pointer;
+}
+
+.pill svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.pill:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-icon-primary);
+}
+
+.pill[data-popup-open] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	color: var(--semantic-color-icon-primary);
+}
+
+.pill:focus-visible {
+	border-color: var(--semantic-color-focus-ring);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.popover {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	box-sizing: border-box;
+	inline-size: 19rem;
+	max-inline-size: calc(100vw - 2rem);
+	padding: var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-surface);
+	box-shadow: var(--semantic-shadow-popup);
+	color: var(--semantic-color-text-primary);
+}
+
+.popoverTitle {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-heading-app-5);
+}
+
+.popoverMeters {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+}
+
+/* The panel's tiles, compact here: the percentage a step below the panel's, no empty state's room. */
+.popoverMeters .percent {
+	font: var(--semantic-typography-heading-app-5);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.01em;
+	line-height: 1.1;
+}
+
+.popover .empty {
+	padding-block: 0;
+}
